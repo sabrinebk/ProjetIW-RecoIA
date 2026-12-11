@@ -1,0 +1,3 @@
+package com.recoia.catalog;
+import jakarta.persistence.*; import java.time.Instant;
+@Entity @Table(name="books") public class Book { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id; @Column(length=30,unique=true) public String isbn; @Column(nullable=false,length=500) public String title; @Column(length=1000) public String authors; @Column(length=200) public String categories; @Column(length=5000) public String description; public Integer publishedYear; @Column(length=1000) public String thumbnailUrl; @Column(length=40) public String language; public Double averageRating=0.0; public Integer ratingsCount=0; public boolean active=true; public Instant createdAt=Instant.now(); }
