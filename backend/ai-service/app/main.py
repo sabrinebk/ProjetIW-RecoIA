@@ -15,7 +15,7 @@ class RecommendationRequest(BaseModel):
  limit:int=Field(default=10,ge=1,le=50)
  books:Optional[list[dict]]=None
  interactions:Optional[list[dict]]=None
-def tokens(s): return set(re.findall(r"[a-zà-ÿ0-9]{2,}",(s or "").lower()))
+def value(x, snake, camel, default=None): return x.get(snake, x.get(camel, default))\ndef tokens(s): return set(re.findall(r"[a-zà-ÿ0-9]{2,}",(s or "").lower()))
 def cosine(a,b): return len(a&b)/math.sqrt(len(a)*len(b)) if a and b else 0.0
 @app.get("/health")
 def health(): return {"status":"UP","engine":"hybrid-content-collaborative"}
@@ -25,14 +25,14 @@ def reindex(): return {"status":"accepted","message":"Le moteur est prêt à rec
 def recommend(req:RecommendationRequest):
  books=req.books or DEMO_BOOKS
  interactions=req.interactions or []
- history=[x for x in interactions if int(x.get("student_id",-1))==req.student_id]
- seen={int(x["book_id"]) for x in history if x.get("type") in ("VIEW","RATING","REJECT","FAVORITE")}
- rejected={int(x["book_id"]) for x in history if x.get("type")=="REJECT" or (x.get("type")=="RECOMMENDATION_FEEDBACK" and x.get("accepted") is False)}
- liked={int(x["book_id"]) for x in history if int(x.get("rating") or 0)>=4}
+ history=[x for x in interactions if int(value(x,"student_id","studentId",-1))==req.student_id]
+ seen={int(value(x,"book_id","bookId")) for x in history if x.get("type") in ("VIEW","RATING","REJECT","FAVORITE")}
+ rejected={int(value(x,"book_id","bookId")) for x in history if x.get("type")=="REJECT" or (x.get("type")=="RECOMMENDATION_FEEDBACK" and x.get("accepted") is False)}
+ liked={int(value(x,"book_id","bookId")) for x in history if int(x.get("rating") or 0)>=4}
  profile=tokens(req.interests+" "+" ".join(str(b.get("title",""))+" "+str(b.get("description","")) for b in books if int(b.get("id",-1)) in liked))
  by_student=defaultdict(set)
  for x in interactions:
-  if int(x.get("rating") or 0)>=4: by_student[int(x["student_id"])].add(int(x["book_id"]))
+  if int(x.get("rating") or 0)>=4: by_student[int(value(x,"student_id","studentId"))].add(int(value(x,"book_id","bookId")) )
  collaborative=defaultdict(float)
  for sid,items in by_student.items():
   if sid==req.student_id: continue
