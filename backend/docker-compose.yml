@@ -1,0 +1,72 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_USER: ${MYSQL_USER:-recoia}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+    ports: ["3306:3306"]
+    volumes: ["mysql_data:/var/lib/mysql", "./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+  discovery-server:
+    build: ./discovery-server
+    ports: ["8761:8761"]
+  config-server:
+    build: ./config-server
+    ports: ["8888:8888"]
+    depends_on: [discovery-server]
+  user-service:
+    build: ./user-service
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_users
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+    depends_on: {mysql: {condition: service_healthy}, discovery-server: {condition: service_started}}
+    ports: ["8081:8081"]
+  catalog-service:
+    build: ./catalog-service
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_catalog
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+    depends_on: {mysql: {condition: service_healthy}, discovery-server: {condition: service_started}}
+    ports: ["8082:8082"]
+  interaction-service:
+    build: ./interaction-service
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_interactions
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+    depends_on: {mysql: {condition: service_healthy}, discovery-server: {condition: service_started}}
+    ports: ["8083:8083"]
+  recommendation-service:
+    build: ./recommendation-service
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_recommendations
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+      AI_URL: http://ai-service:8000
+    depends_on: [discovery-server, ai-service]
+    ports: ["8084:8084"]
+  analytics-service:
+    build: ./analytics-service
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_analytics
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+    depends_on: [mysql, discovery-server]
+    ports: ["8085:8085"]
+  api-gateway:
+    build: ./api-gateway
+    ports: ["8080:8080"]
+    depends_on: [discovery-server, user-service, catalog-service, interaction-service, recommendation-service, analytics-service, ai-service]
+  ai-service:
+    build: ./ai-service
+    ports: ["8000:8000", "50051:50051"]
+volumes:
+  mysql_data:
