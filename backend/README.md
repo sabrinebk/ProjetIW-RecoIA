@@ -36,7 +36,7 @@ Change demo credentials and the JWT secret before any deployment.
 - Public: `POST /api/auth/register`, `POST /api/auth/login`
 - Users: `GET /api/users/{id}`, `GET /api/users`, `PUT /api/users/{id}/interests`
 - Books: `GET /api/books?q=&category=`, `GET /api/books/{id}`, admin `POST/PUT/DELETE /api/books`
-- External catalogue: `GET /api/books/search/external?q=`, `POST /api/books/import/google-books?q=`, `GET /api/books/search/open-library?q=`, `POST /api/books/enrich/open-library/{isbn}`
+- External catalogue: `GET /api/books/search/external?q=`, `POST /api/books/import/google-books?q=`, `POST /api/books/import/json`, `POST /api/books/import/csv` (multipart field `file`), `GET /api/books/search/open-library?q=`, `POST /api/books/enrich/open-library/{isbn}`
 - GraphQL: `POST /graphql`
 - Interactions: `POST /api/interactions`, `GET /api/interactions/students/{id}`, `GET /api/interactions/favorites/{studentId}`, `POST /api/interactions/feedback`
 - Recommendations: `GET /api/recommendations/{studentId}?limit=12`, `POST /api/recommendations/reindex`
