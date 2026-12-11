@@ -9,14 +9,15 @@ public class UserController {
   if(r.fullName()==null||r.email()==null||r.password()==null||r.password().length()<8)return ResponseEntity.badRequest().body(Map.of("error","Nom, email et mot de passe (8 caractères minimum) requis"));
   if(users.existsByEmail(r.email().toLowerCase()))return ResponseEntity.status(409).body(Map.of("error","Email déjà utilisé"));
   User u=new User();u.fullName=r.fullName();u.email=r.email().toLowerCase();u.passwordHash=encoder.encode(r.password());u.interests=Objects.toString(r.interests(),"");u.studyProgram=r.studyProgram();u.preferredLanguage=Objects.toString(r.preferredLanguage(),"fr");
-  return ResponseEntity.status(201).body(users.save(u));
+  User saved=users.save(u); return ResponseEntity.status(201).body(view(saved));
  }
  @PostMapping("/auth/login") public ResponseEntity<?> login(@RequestBody Map<String,String> r){
   var u=users.findByEmail(Objects.toString(r.get("email"),"").toLowerCase());
   if(u.isEmpty()||!encoder.matches(Objects.toString(r.get("password"),""),u.get().passwordHash))return ResponseEntity.status(401).body(Map.of("error","Identifiants invalides"));
   return ResponseEntity.ok(Map.of("userId",u.get().id,"fullName",u.get().fullName,"email",u.get().email,"role",u.get().role,"token",jwt.issue(u.get().email,u.get().role)));
  }
- @GetMapping("/users/{id}") public ResponseEntity<?> get(@PathVariable Long id){return users.findById(id).<ResponseEntity<?>>map(ResponseEntity::ok).orElseGet(()->ResponseEntity.notFound().build());}
- @GetMapping("/users") public List<User> list(){return users.findAll();}
- @PutMapping("/users/{id}/interests") public ResponseEntity<?> interests(@PathVariable Long id,@RequestBody Map<String,String> body){return users.findById(id).map(u->{u.interests=Objects.toString(body.get("interests"),"");return ResponseEntity.ok(users.save(u));}).orElseGet(()->ResponseEntity.notFound().build());}
+ @GetMapping("/users/{id}") public ResponseEntity<?> get(@PathVariable Long id){return users.findById(id).<ResponseEntity<?>>map(u->ResponseEntity.ok(view(u))).orElseGet(()->ResponseEntity.notFound().build());}
+ @GetMapping("/users") public List<Map<String,Object>> list(){return users.findAll().stream().map(this::view).toList();}
+ private Map<String,Object> view(User u){return Map.of("id",u.id,"fullName",u.fullName,"email",u.email,"role",u.role,"interests",Objects.toString(u.interests,""),"studyProgram",Objects.toString(u.studyProgram,""),"preferredLanguage",Objects.toString(u.preferredLanguage,"fr"));}
+ @PutMapping("/users/{id}/interests") public ResponseEntity<?> interests(@PathVariable Long id,@RequestBody Map<String,String> body){return users.findById(id).map(u->{u.interests=Objects.toString(body.get("interests"),"");return ResponseEntity.ok(view(users.save(u)));}).orElseGet(()->ResponseEntity.notFound().build());}
 }
