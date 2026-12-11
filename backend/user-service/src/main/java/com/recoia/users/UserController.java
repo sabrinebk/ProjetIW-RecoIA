@@ -2,8 +2,8 @@ package com.recoia.users;
 import org.springframework.web.bind.annotation.*; import org.springframework.http.*; import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder; import java.util.*;
 @RestController @RequestMapping("/api")
 public class UserController {
- private final UserRepository users; private final BCryptPasswordEncoder encoder=new BCryptPasswordEncoder();
- public UserController(UserRepository users){this.users=users;}
+ private final UserRepository users; private final JwtService jwt; private final BCryptPasswordEncoder encoder=new BCryptPasswordEncoder();
+ public UserController(UserRepository users,JwtService jwt){this.users=users;this.jwt=jwt;}
  public record RegisterRequest(String fullName,String email,String password,String interests,String studyProgram,String preferredLanguage){}
  @PostMapping("/auth/register") public ResponseEntity<?> register(@RequestBody RegisterRequest r){
   if(r.fullName()==null||r.email()==null||r.password()==null||r.password().length()<8)return ResponseEntity.badRequest().body(Map.of("error","Nom, email et mot de passe (8 caractères minimum) requis"));
@@ -14,7 +14,7 @@ public class UserController {
  @PostMapping("/auth/login") public ResponseEntity<?> login(@RequestBody Map<String,String> r){
   var u=users.findByEmail(Objects.toString(r.get("email"),"").toLowerCase());
   if(u.isEmpty()||!encoder.matches(Objects.toString(r.get("password"),""),u.get().passwordHash))return ResponseEntity.status(401).body(Map.of("error","Identifiants invalides"));
-  return ResponseEntity.ok(Map.of("userId",u.get().id,"fullName",u.get().fullName,"email",u.get().email,"role",u.get().role,"message","Authentification réussie; JWT à activer avant exposition publique"));
+  return ResponseEntity.ok(Map.of("userId",u.get().id,"fullName",u.get().fullName,"email",u.get().email,"role",u.get().role,"token",jwt.issue(u.get().email,u.get().role)));
  }
  @GetMapping("/users/{id}") public ResponseEntity<?> get(@PathVariable Long id){return users.findById(id).<ResponseEntity<?>>map(ResponseEntity::ok).orElseGet(()->ResponseEntity.notFound().build());}
  @GetMapping("/users") public List<User> list(){return users.findAll();}
