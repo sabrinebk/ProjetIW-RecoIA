@@ -8,7 +8,10 @@ public class RecommendationController {
  private final RestClient catalog=RestClient.builder().baseUrl(System.getenv().getOrDefault("CATALOG_URL","http://localhost:8082")).build();
  private final RestClient interactions=RestClient.builder().baseUrl(System.getenv().getOrDefault("INTERACTION_URL","http://localhost:8083")).build();
  private final RestClient users=RestClient.builder().baseUrl(System.getenv().getOrDefault("USER_URL","http://localhost:8081")).build();
+ private final AiGrpcClient grpc;
+ public RecommendationController(AiGrpcClient grpc){this.grpc=grpc;}
  @GetMapping("/{studentId}") public Object recommend(@PathVariable Long studentId,@RequestParam(defaultValue="12") int limit){
+  grpc.ping("recommendation-service");
   List<?> books=catalog.get().uri("/api/books").retrieve().body(List.class);
   List<?> history=interactions.get().uri("/api/interactions/students/{id}",studentId).retrieve().body(List.class);
   Map<?,?> profile=users.get().uri("/api/users/{id}",studentId).retrieve().body(Map.class);
