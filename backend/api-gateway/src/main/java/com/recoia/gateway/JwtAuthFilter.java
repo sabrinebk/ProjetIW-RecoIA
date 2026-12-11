@@ -24,7 +24,7 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
    String payload=new String(Base64.getUrlDecoder().decode(parts[1]),StandardCharsets.UTF_8);
    long exp=Long.parseLong(claim(payload,"exp"));if(exp<Instant.now().getEpochSecond())return reject(exchange,HttpStatus.UNAUTHORIZED);
    String role=claim(payload,"role");
-   if((path.startsWith("/api/admin/")||path.startsWith("/api/analytics/"))&&!"ADMIN".equals(role))return reject(exchange,HttpStatus.FORBIDDEN);
+   if((path.startsWith("/api/admin/")||path.startsWith("/api/analytics/")||path.equals("/api/recommendations/reindex"))&&!"ADMIN".equals(role))return reject(exchange,HttpStatus.FORBIDDEN);
    var method=exchange.getRequest().getMethod();
    if(path.startsWith("/api/books")&&method!=null&&(java.util.Set.of("POST","PUT","PATCH","DELETE").contains(method.name()))&&!"ADMIN".equals(role))return reject(exchange,HttpStatus.FORBIDDEN);
    return chain.filter(exchange);
