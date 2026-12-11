@@ -1,0 +1,22 @@
+server: {port: 8080}
+spring:
+  application: {name: api-gateway}
+  cloud.gateway.discovery.locator.enabled: true
+  cloud.gateway.routes:
+    - id: users
+      uri: lb://USER-SERVICE
+      predicates: [Path=/api/users/**,/api/auth/**]
+    - id: books
+      uri: lb://CATALOG-SERVICE
+      predicates: [Path=/api/books/**,/api/catalog/**,/graphql/**]
+    - id: interactions
+      uri: lb://INTERACTION-SERVICE
+      predicates: [Path=/api/interactions/**]
+    - id: recommendations
+      uri: lb://RECOMMENDATION-SERVICE
+      predicates: [Path=/api/recommendations/**]
+    - id: analytics
+      uri: lb://ANALYTICS-SERVICE
+      predicates: [Path=/api/analytics/**,/api/admin/**]
+eureka.client.serviceUrl.defaultZone: http://discovery-server:8761/eureka/
+management.endpoints.web.exposure.include: health,info,gateway
