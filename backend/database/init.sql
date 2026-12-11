@@ -1,0 +1,11 @@
+CREATE DATABASE IF NOT EXISTS recoia_users CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS recoia_catalog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS recoia_interactions CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS recoia_recommendations CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS recoia_analytics CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON recoia_users.* TO 'recoia'@'%';
+GRANT ALL PRIVILEGES ON recoia_catalog.* TO 'recoia'@'%';
+GRANT ALL PRIVILEGES ON recoia_interactions.* TO 'recoia'@'%';
+GRANT ALL PRIVILEGES ON recoia_recommendations.* TO 'recoia'@'%';
+GRANT ALL PRIVILEGES ON recoia_analytics.* TO 'recoia'@'%';
+FLUSH PRIVILEGES;
