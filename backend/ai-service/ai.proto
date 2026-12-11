@@ -1,0 +1,9 @@
+syntax = "proto3";
+package recoia.ai;
+option java_multiple_files = true;
+option java_package = "com.recoia.ai.grpc";
+service RecommendationBridge {
+  rpc Ping (PingRequest) returns (PingReply);
+}
+message PingRequest { string caller = 1; }
+message PingReply { string status = 1; string engine = 2; }
