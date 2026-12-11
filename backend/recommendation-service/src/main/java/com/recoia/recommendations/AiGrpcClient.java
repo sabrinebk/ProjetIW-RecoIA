@@ -2,7 +2,7 @@ package com.recoia.recommendations;
 import io.grpc.*;
 import io.grpc.stub.ClientCalls;
 import org.springframework.stereotype.Component;
-import javax.annotation.PreDestroy;
+import jakarta.annotation.PreDestroy;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
