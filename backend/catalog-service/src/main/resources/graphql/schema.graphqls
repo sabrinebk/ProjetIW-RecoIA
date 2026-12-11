@@ -1,0 +1,2 @@
+type Query { books(q: String): [Book!]!, book(id: ID!): Book }
+type Book { id: ID!, title: String!, authors: String, description: String, categories: String, thumbnailUrl: String, publishedYear: Int, averageRating: Float }
