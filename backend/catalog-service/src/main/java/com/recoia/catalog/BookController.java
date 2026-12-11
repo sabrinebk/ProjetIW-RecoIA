@@ -11,4 +11,11 @@ public class BookController {
  @DeleteMapping("/{id}") public ResponseEntity<?> delete(@PathVariable Long id){if(!books.existsById(id))return ResponseEntity.notFound().build();books.deleteById(id);return ResponseEntity.noContent().build();}
  @GetMapping("/search/external") public Object external(@RequestParam String q){return http.get().uri("https://www.googleapis.com/books/v1/volumes?q={q}&maxResults=20",q).retrieve().body(Map.class);}
  @PostMapping("/import/google-books") public Map<String,Object> importGoogle(@RequestParam String q){Map<?,?> response=http.get().uri("https://www.googleapis.com/books/v1/volumes?q={q}&maxResults=40",q).retrieve().body(Map.class);int imported=0;Object items=response.get("items");if(items instanceof List<?> list)for(Object item:list){try{Map<?,?> volume=(Map<?,?>)((Map<?,?>)item).get("volumeInfo");Book b=new Book();b.title=Objects.toString(volume.get("title"),"Sans titre");b.authors=Objects.toString(volume.get("authors"),"");b.description=Objects.toString(volume.get("description"),"");b.categories=Objects.toString(volume.get("categories"),"");b.thumbnailUrl=volume.get("imageLinks") instanceof Map<?,?> im?Objects.toString(im.get("thumbnail"),null):null;b.language=Objects.toString(volume.get("language"),"");books.save(b);imported++;}catch(Exception ignored){}}return Map.of("imported",imported,"source","Google Books");}
+
+ @GetMapping("/search/open-library") public Object searchOpenLibrary(@RequestParam String q){return http.get().uri("https://openlibrary.org/search.json?q={q}&limit=20",q).retrieve().body(Map.class);}
+ @PostMapping("/enrich/open-library/{isbn}") public ResponseEntity<?> enrichOpenLibrary(@PathVariable String isbn){
+  var found=books.findByIsbn(isbn); if(found.isEmpty())return ResponseEntity.notFound().build();
+  Book b=found.get(); b.thumbnailUrl="https://covers.openlibrary.org/b/isbn/"+isbn+"-L.jpg";
+  return ResponseEntity.ok(books.save(b));
+ }
 }
