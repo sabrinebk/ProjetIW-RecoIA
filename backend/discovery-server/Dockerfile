@@ -1,8 +1,9 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /app
-COPY ../pom.xml /workspace/pom.xml
-COPY . /app
-RUN mvn -f pom.xml -DskipTests package
+WORKDIR /workspace
+COPY . .
+RUN mvn -B -f pom.xml -pl discovery-server -am -DskipTests package
 FROM eclipse-temurin:21-jre
-COPY target/*.jar app.jar
-ENTRYPOINT ["java","-jar","/app.jar"]
+WORKDIR /app
+COPY --from=build /workspace/discovery-server/target/discovery-server-1.0.0.jar app.jar
+EXPOSE 8761
+ENTRYPOINT ["java","-jar","/app/app.jar"]
