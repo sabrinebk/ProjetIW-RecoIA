@@ -31,7 +31,6 @@ cur.execute("""CREATE TABLE IF NOT EXISTS books (
  average_rating DOUBLE DEFAULT 0, ratings_count INT DEFAULT 0, active BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)""")
 books=[("9780132350884","Clean Code","Robert C. Martin","Informatique","Pratiques de programmation et conception logicielle"),
 ("9780262033848","Introduction to Algorithms","Thomas H. Cormen","Informatique","Algorithmes et structures de données"),
-("978013 kann","Design Patterns","Erich Gamma","Informatique","Patrons de conception orientée objet"),
 ("9782070360024","L'Étranger","Albert Camus","Littérature","Roman sur l'absurde et la condition humaine"),
 ("9780156012195","Le Petit Prince","Antoine de Saint-Exupéry","Littérature","Conte philosophique sur l'amitié et le voyage"),
 ("9780321751041","The Art of Computer Programming","Donald Knuth","Informatique","Analyse des algorithmes"),
@@ -40,8 +39,21 @@ books=[("9780132350884","Clean Code","Robert C. Martin","Informatique","Pratique
 ("9780134685991","Effective Java","Joshua Bloch","Programmation","Bonnes pratiques Java"),
 ("9781101985669","Sapiens","Yuval Noah Harari","Histoire","Histoire de l'humanité")]
 for isbn,title,author,cat,desc in books:
-    if isbn=="978013 kann": continue
     cur.execute("INSERT IGNORE INTO books(isbn,title,authors,categories,description,language) VALUES(%s,%s,%s,%s,%s,'en')",(isbn,title,author,cat,desc))
+conn.commit()
+cur.execute("CREATE DATABASE IF NOT EXISTS recoia_interactions")
+cur.execute("USE recoia_interactions")
+cur.execute("""CREATE TABLE IF NOT EXISTS interactions (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT, student_id BIGINT NOT NULL, book_id BIGINT NOT NULL,
+ type VARCHAR(30) NOT NULL, rating INT, comment VARCHAR(3000), accepted BOOLEAN,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX(student_id), INDEX(book_id))""")
+for student_id in range(1,31):
+    for book_id in random.sample(range(1,10),k=5):
+        rating=random.choices([3,4,5],[2,5,3])[0]
+        cur.execute("INSERT INTO interactions(student_id,book_id,type,rating,comment) VALUES(%s,%s,'RATING',%s,%s)",
+                    (student_id,book_id,rating,"Avis de démonstration"))
+        if random.random()<0.35:
+            cur.execute("INSERT INTO interactions(student_id,book_id,type) VALUES(%s,%s,'VIEW')",(student_id,book_id))
 conn.commit()
 cur.close(); conn.close()
 print("Seed terminé: 30 étudiants + 1 administrateur + catalogue de démonstration.")
