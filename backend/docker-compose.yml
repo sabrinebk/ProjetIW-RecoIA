@@ -6,9 +6,11 @@ services:
       MYSQL_USER: ${MYSQL_USER:-recoia}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-recoia}
     ports: ["3306:3306"]
-    volumes: ["mysql_data:/var/lib/mysql", "./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$${MYSQL_ROOT_PASSWORD:-root}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -21,39 +23,71 @@ services:
     ports: ["8888:8888"]
   user-service:
     build: {context: ., dockerfile: user-service/Dockerfile}
-    environment: {DB_URL: jdbc:mysql://mysql:3306/recoia_users, DB_USER: ${MYSQL_USER:-recoia}, DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}}
-    depends_on: {mysql: {condition: service_healthy}, discovery-server: {condition: service_started}}
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_users
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-this-before-deploy-123456789}
+    depends_on:
+      mysql: {condition: service_healthy}
+      discovery-server: {condition: service_started}
     ports: ["8081:8081"]
   catalog-service:
     build: {context: ., dockerfile: catalog-service/Dockerfile}
-    environment: {DB_URL: jdbc:mysql://mysql:3306/recoia_catalog, DB_USER: ${MYSQL_USER:-recoia}, DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}}
-    depends_on: {mysql: {condition: service_healthy}, discovery-server: {condition: service_started}}
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_catalog
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+    depends_on:
+      mysql: {condition: service_healthy}
+      discovery-server: {condition: service_started}
     ports: ["8082:8082"]
   interaction-service:
     build: {context: ., dockerfile: interaction-service/Dockerfile}
-    environment: {DB_URL: jdbc:mysql://mysql:3306/recoia_interactions, DB_USER: ${MYSQL_USER:-recoia}, DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}}
-    depends_on: {mysql: {condition: service_healthy}, discovery-server: {condition: service_started}}
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_interactions
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+    depends_on:
+      mysql: {condition: service_healthy}
+      discovery-server: {condition: service_started}
     ports: ["8083:8083"]
   recommendation-service:
     build: {context: ., dockerfile: recommendation-service/Dockerfile}
-    environment: {DB_URL: jdbc:mysql://mysql:3306/recoia_recommendations, DB_USER: ${MYSQL_USER:-recoia}, DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}, AI_URL: http://ai-service:8000, CATALOG_URL: http://catalog-service:8082, INTERACTION_URL: http://interaction-service:8083, USER_URL: http://user-service:8081}
-    depends_on: [discovery-server, ai-service]
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/recoia_recommendations
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+      AI_URL: http://ai-service:8000
+      CATALOG_URL: http://catalog-service:8082
+      INTERACTION_URL: http://interaction-service:8083
+      USER_URL: http://user-service:8081
+    depends_on: [discovery-server, ai-service, catalog-service, interaction-service, user-service]
     ports: ["8084:8084"]
   analytics-service:
     build: {context: ., dockerfile: analytics-service/Dockerfile}
-    depends_on: [discovery-server]
+    environment:
+      CATALOG_URL: http://catalog-service:8082
+      INTERACTION_URL: http://interaction-service:8083
+    depends_on: [discovery-server, catalog-service, interaction-service]
     ports: ["8085:8085"]
   api-gateway:
     build: {context: ., dockerfile: api-gateway/Dockerfile}
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-this-before-deploy-123456789}
+    depends_on: [discovery-server, user-service, catalog-service, interaction-service, recommendation-service, analytics-service]
     ports: ["8080:8080"]
-    depends_on: [discovery-server, user-service, catalog-service, interaction-service, recommendation-service, analytics-service, ai-service]
   ai-service:
     build: ./ai-service
     ports: ["8000:8000", "50051:50051"]
   seed-data:
     build: ./seed-data
     profiles: ["seed"]
-    environment: {DB_HOST: mysql, DB_USER: ${MYSQL_USER:-recoia}, DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}}
-    depends_on: {mysql: {condition: service_healthy}}
+    environment:
+      DB_HOST: mysql
+      DB_USER: ${MYSQL_USER:-recoia}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}
+    depends_on:
+      mysql: {condition: service_healthy}
 volumes:
   mysql_data:
