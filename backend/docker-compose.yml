@@ -49,7 +49,7 @@ services:
     depends_on: [discovery-server, user-service, catalog-service, interaction-service, recommendation-service, analytics-service, ai-service]
   ai-service:
     build: ./ai-service
-    ports: ["8000:8000"]
+    ports: ["8000:8000", "50051:50051"]
   seed-data:
     build: ./seed-data
     profiles: ["seed"]
