@@ -21,6 +21,20 @@ public class BookController {
 
  @PostMapping("/import/json") public Map<String,Object> importJson(@RequestBody List<Book> payload){int imported=0,rejected=0;for(Book b:payload){try{if(b.title==null||b.title.isBlank()){rejected++;continue;}b.id=null;books.save(b);imported++;}catch(Exception e){rejected++;}}return Map.of("total",payload.size(),"imported",imported,"rejected",rejected);}
  @PostMapping(value="/import/csv",consumes=MediaType.MULTIPART_FORM_DATA_VALUE) public Map<String,Object> importCsv(@RequestPart("file") MultipartFile file)throws IOException{
-  int imported=0,rejected=0;try(BufferedReader reader=new BufferedReader(new InputStreamReader(file.getInputStream(),java.nio.charset.StandardCharsets.UTF_8))){String line;boolean header=true;while((line=reader.readLine())!=null){if(header){header=false;continue;}try{String[] v=line.split(",(?=(?:[^\\"]*\\"[^\\"]*\\")*[^\\"]*$)",-1);if(v.length<1||v[0].isBlank()){rejected++;continue;}Book b=new Book();b.title=clean(v,0);b.authors=clean(v,1);b.categories=clean(v,2);b.description=clean(v,3);b.isbn=clean(v,4);b.language=clean(v,5);books.save(b);imported++;}catch(Exception e){rejected++;}}}return Map.of("imported",imported,"rejected",rejected);}
- private String clean(String[] values,int index){if(index>=values.length)return null;return values[index].trim().replaceAll("^\\"|\\"$","").replace("\\"\\"","\\"");}
+  int imported=0,rejected=0;
+  try(BufferedReader reader=new BufferedReader(new InputStreamReader(file.getInputStream(),java.nio.charset.StandardCharsets.UTF_8))){
+   String line; boolean header=true;
+   while((line=reader.readLine())!=null){
+    if(header){header=false;continue;}
+    try{
+     String[] v=line.split(",",-1);
+     if(v.length<1||clean(v,0).isBlank()){rejected++;continue;}
+     Book b=new Book(); b.title=clean(v,0); b.authors=clean(v,1); b.categories=clean(v,2); b.description=clean(v,3); b.isbn=clean(v,4); b.language=clean(v,5);
+     books.save(b); imported++;
+    }catch(Exception e){rejected++;}
+   }
+  }
+  return Map.of("imported",imported,"rejected",rejected);
+ }
+ private String clean(String[] values,int index){if(index>=values.length)return null;return values[index].trim().replace("\"","");}
 }
