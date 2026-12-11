@@ -15,7 +15,8 @@ class RecommendationRequest(BaseModel):
  limit:int=Field(default=10,ge=1,le=50)
  books:Optional[list[dict]]=None
  interactions:Optional[list[dict]]=None
-def value(x, snake, camel, default=None): return x.get(snake, x.get(camel, default))\ndef tokens(s): return set(re.findall(r"[a-zà-ÿ0-9]{2,}",(s or "").lower()))
+def value(x, snake, camel, default=None): return x.get(snake, x.get(camel, default))
+def tokens(s): return set(re.findall(r"[a-zà-ÿ0-9]{2,}",(s or "").lower()))
 def cosine(a,b): return len(a&b)/math.sqrt(len(a)*len(b)) if a and b else 0.0
 @app.get("/health")
 def health(): return {"status":"UP","engine":"hybrid-content-collaborative"}
