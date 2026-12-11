@@ -1,0 +1,6 @@
+server: {port: 8888}
+spring:
+  application: {name: config-server}
+  profiles.active: native
+  cloud.config.server.native.searchLocations: classpath:/config
+eureka.client.serviceUrl.defaultZone: http://discovery-server:8761/eureka/
