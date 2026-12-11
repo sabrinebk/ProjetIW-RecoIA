@@ -36,7 +36,7 @@ services:
     ports: ["8083:8083"]
   recommendation-service:
     build: {context: ., dockerfile: recommendation-service/Dockerfile}
-    environment: {DB_URL: jdbc:mysql://mysql:3306/recoia_recommendations, DB_USER: ${MYSQL_USER:-recoia}, DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}, AI_URL: http://ai-service:8000}
+    environment: {DB_URL: jdbc:mysql://mysql:3306/recoia_recommendations, DB_USER: ${MYSQL_USER:-recoia}, DB_PASSWORD: ${MYSQL_PASSWORD:-recoia}, AI_URL: http://ai-service:8000, CATALOG_URL: http://catalog-service:8082, INTERACTION_URL: http://interaction-service:8083, USER_URL: http://user-service:8081}
     depends_on: [discovery-server, ai-service]
     ports: ["8084:8084"]
   analytics-service:
