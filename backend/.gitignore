@@ -1,0 +1,7 @@
+target/
+.env
+__pycache__/
+.venv/
+*.pyc
+.idea/
+.vscode/
