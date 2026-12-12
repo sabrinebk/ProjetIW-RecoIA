@@ -2,30 +2,31 @@ $ErrorActionPreference = "Stop"
 
 $backendRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-# Ordre de démarrage : infrastructure, passerelle, puis services métiers.
+# Start technical services first, then business services.
 $technicalServices = @(
     @{ Name = "discovery-server"; Port = 8761 },
-    @{ Name = "config-server"; Port = 8888 },
-    @{ Name = "api-gateway"; Port = 8080 }
+    @{ Name = "api-gateway"; Port = 8080 },
+    @{ Name = "config-server"; Port = 8888 }
 )
 
 $businessServices = @(
-    @{ Name = "user-service"; Port = 8081 },
+    @{ Name = "analytics-service"; Port = 8085 },
     @{ Name = "catalog-service"; Port = 8082 },
     @{ Name = "interaction-service"; Port = 8083 },
     @{ Name = "recommendation-service"; Port = 8084 },
-    @{ Name = "analytics-service"; Port = 8085 }
+    @{ Name = "user-service"; Port = 8081 }
 )
 
 if (-not (Get-Command mvn -ErrorAction SilentlyContinue)) {
-    throw "Maven est introuvable. Installe Maven 3.9+ et vérifie la variable PATH."
+    throw "Maven not found. Install Maven 3.9+ and verify PATH."
 }
 if (-not (Get-Command java -ErrorAction SilentlyContinue)) {
-    throw "Java est introuvable. Vérifie JAVA_HOME et la variable PATH."
+    throw "Java not found. Verify JAVA_HOME and PATH."
 }
 
 function Test-TcpPort {
     param([string]$HostName = "localhost", [int]$Port)
+
     $client = New-Object System.Net.Sockets.TcpClient
     try {
         $async = $client.BeginConnect($HostName, $Port, $null, $null)
@@ -44,20 +45,52 @@ function Test-TcpPort {
     }
 }
 
+function Test-ServiceHealthy {
+    param([int]$Port)
+
+    try {
+        $health = Invoke-RestMethod -Uri "http://localhost:$Port/actuator/health" -Method Get -TimeoutSec 3
+        return ($health.status -eq "UP")
+    }
+    catch {
+        return $false
+    }
+}
+
+function Wait-ServiceHealthy {
+    param(
+        [Parameter(Mandatory = $true)][string]$ServiceName,
+        [Parameter(Mandatory = $true)][int]$Port,
+        [int]$TimeoutSeconds = 150
+    )
+
+    for ($elapsed = 0; $elapsed -lt $TimeoutSeconds; $elapsed += 2) {
+        if (Test-ServiceHealthy -Port $Port) {
+            Write-Host "$ServiceName is READY (health UP) on port $Port." -ForegroundColor Green
+            return $true
+        }
+        Start-Sleep -Seconds 2
+    }
+
+    Write-Warning "$ServiceName did not become READY within $TimeoutSeconds seconds. Check its PowerShell window and /actuator/health."
+    return $false
+}
+
 function Start-RecoIAService {
     param(
         [Parameter(Mandatory = $true)][string]$ServiceName,
         [Parameter(Mandatory = $true)][int]$Port,
-        [int]$TimeoutSeconds = 120
+        [int]$TimeoutSeconds = 150
     )
 
     $servicePath = Join-Path $backendRoot $ServiceName
     if (-not (Test-Path -LiteralPath $servicePath)) {
-        throw "Service introuvable : $servicePath"
+        throw "Service folder not found: $servicePath"
     }
 
     if (Test-TcpPort -Port $Port) {
-        Write-Host "$ServiceName est déjà actif sur le port $Port." -ForegroundColor Yellow
+        Write-Host "$ServiceName already has a process listening on port $Port. Checking health..." -ForegroundColor Yellow
+        [void](Wait-ServiceHealthy -ServiceName $ServiceName -Port $Port -TimeoutSeconds 20)
         return
     }
 
@@ -68,33 +101,24 @@ function Start-RecoIAService {
         "-Command", $command
     ) | Out-Null
 
-    Write-Host "Démarrage de $ServiceName (port $Port)..." -ForegroundColor Cyan
-
-    for ($second = 1; $second -le $TimeoutSeconds; $second++) {
-        Start-Sleep -Seconds 1
-        if (Test-TcpPort -Port $Port) {
-            Write-Host "$ServiceName est disponible sur le port $Port." -ForegroundColor Green
-            return
-        }
-    }
-
-    Write-Warning "$ServiceName n'a pas ouvert le port $Port après $TimeoutSeconds secondes. Vérifie sa fenêtre PowerShell. Le démarrage des autres services continue."
+    Write-Host "Starting $ServiceName (port $Port)..." -ForegroundColor Cyan
+    [void](Wait-ServiceHealthy -ServiceName $ServiceName -Port $Port -TimeoutSeconds $TimeoutSeconds)
 }
 
 Write-Host ""
-Write-Host "========== 1/2 : SERVICES TECHNIQUES ==========" -ForegroundColor Magenta
+Write-Host "========== 1/2: TECHNICAL SERVICES ==========" -ForegroundColor Magenta
 foreach ($service in $technicalServices) {
     Start-RecoIAService -ServiceName $service.Name -Port $service.Port
 }
 
 Write-Host ""
-Write-Host "========== 2/2 : SERVICES MÉTIERS ==========" -ForegroundColor Magenta
+Write-Host "========== 2/2: BUSINESS SERVICES ==========" -ForegroundColor Magenta
 foreach ($service in $businessServices) {
     Start-RecoIAService -ServiceName $service.Name -Port $service.Port
 }
 
 Write-Host ""
-Write-Host "Séquence de démarrage terminée." -ForegroundColor Green
-Write-Host "Eureka : http://localhost:8761" -ForegroundColor Green
-Write-Host "API Gateway : http://localhost:8080" -ForegroundColor Green
-Write-Host "Ne ferme pas les fenêtres PowerShell des services." -ForegroundColor Yellow
+Write-Host "Startup sequence finished." -ForegroundColor Green
+Write-Host "Eureka: http://localhost:8761" -ForegroundColor Green
+Write-Host "API Gateway: http://localhost:8080" -ForegroundColor Green
+Write-Host "Keep the PowerShell windows open while using the application." -ForegroundColor Yellow
