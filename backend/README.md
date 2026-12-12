@@ -1,72 +1,87 @@
-# RecoIA backend
+# RecoIA backend — exécution locale sans Docker
 
-Java 21 / Spring Boot 3.4 / Spring Cloud microservices and Python FastAPI AI service. The Angular + Tailwind frontend is in the sibling `../frontend` directory and is included in Docker Compose.
+Backend Java 17 / Spring Boot 3.4 et service IA Python FastAPI. Le frontend Angular + Tailwind est dans `../frontend`.
 
-## Services and ports
+## Prérequis
+- JDK 17
+- Maven 3.9+
+- MySQL 8 local, démarré comme service Windows
+- Python 3.11+
+- Node.js 20+ et npm
 
-| Service | Port | Responsibility |
+## Services et ports
+
+| Service | Port | Rôle |
 |---|---:|---|
-| Frontend (Nginx) | 8088 | Angular application and reverse proxy |
-| Discovery Server | 8761 | Eureka service registry |
-| Config Server | 8888 | Spring Cloud Config native profile |
-| API Gateway | 8080 | Single entry point, JWT verification and role checks |
-| User Service | 8081 | Registration, BCrypt passwords, student profile and JWT issuance |
-| Catalog Service | 8082 | Book CRUD, Google Books import/search, Open Library lookup and GraphQL |
-| Interaction Service | 8083 | Views, ratings, comments, favorites and recommendation feedback |
-| Recommendation Service | 8084 | Loads user/catalog/interaction snapshots and calls AI |
-| Analytics Service | 8085 | Catalog and interaction metrics for administrators |
-| AI Service | 8000 / 50051 | FastAPI hybrid ranking and gRPC health bridge |
+| Angular | 4200 | Interface web |
+| Discovery Server | 8761 | Registre Eureka |
+| Config Server | 8888 | Configuration |
+| API Gateway | 8080 | Entrée unique, JWT et routage |
+| User Service | 8081 | Comptes et profils |
+| Catalog Service | 8082 | Catalogue et GraphQL |
+| Interaction Service | 8083 | Notes, commentaires, favoris |
+| Recommendation Service | 8084 | Orchestration IA |
+| Analytics Service | 8085 | Statistiques |
+| AI Service | 8000 / 50051 | FastAPI et gRPC |
 
-Each business service has its own MySQL schema. The local Compose stack uses one MySQL server with separate databases.
+## 1. Préparer MySQL
+Démarre MySQL depuis Windows Services ou MySQL Workbench. Exécute `database/local-init.sql` dans MySQL Workbench avec un compte administrateur. Les services utilisent par défaut `localhost:3306`, utilisateur `recoia`, mot de passe `recoia`. Modifie les variables `DB_USER`, `DB_PASSWORD` et `DB_URL` si tes identifiants sont différents.
 
-## Start locally with Docker
+## 2. Démarrer les services Java
+Depuis le dossier `backend/`, exécute dans PowerShell :
 
-1. Copy `.env.example` to `.env` and replace all passwords and the JWT secret.
-2. From this directory run `docker compose up --build`.
-3. Open the Angular app at `http://localhost:8088`. API Gateway: `http://localhost:8080`; Eureka dashboard: `http://localhost:8761`; AI health: `http://localhost:8000/health`.
-4. GraphQL endpoint: `http://localhost:8080/graphql` (requires a valid bearer token).
+```powershell
+.\start-local.ps1
+```
 
-To generate the required demo data, run `docker compose --profile seed up --build seed-data`. This creates 30 synthetic students, one administrator and sample book metadata. Demo credentials:
-- Student: `student01@recoia.test` through `student30@recoia.test`, password `Student123!`
-- Admin: `admin@recoia.test`, password `Admin123!`
+Une fenêtre PowerShell est ouverte par microservice. Eureka est lancé en premier. Attends que les services soient initialisés.
 
-Change demo credentials and the JWT secret before any deployment.
+Pour lancer un service séparément, ouvre un terminal dans `backend/` et exécute par exemple :
 
-## Frontend development
+```powershell
+mvn -pl discovery-server spring-boot:run
+```
 
-From `../frontend` run `npm install` and `npm start`. The dev server listens on port 4200 and its proxy forwards `/api` and `/graphql` to port 8080. Angular only communicates with the Gateway, never directly with MySQL or the business service ports.
+Les modules disponibles : `discovery-server`, `config-server`, `user-service`, `catalog-service`, `interaction-service`, `recommendation-service`, `analytics-service`, `api-gateway`.
 
-## Main routes
+## 3. Service IA Python
+Dans un terminal :
 
-- Public: `POST /api/auth/register`, `POST /api/auth/login`
-- Users: `GET /api/users/{id}`, `GET /api/users`, `PUT /api/users/{id}/interests`
-- Books: `GET /api/books?q=&category=`, `GET /api/books/{id}`, admin `POST/PUT/DELETE /api/books`
-- External catalogue: `GET /api/books/search/external?q=`, `POST /api/books/import/google-books?q=`, `POST /api/books/import/json`, `POST /api/books/import/csv` (multipart field `file`), `GET /api/books/search/open-library?q=`, `POST /api/books/enrich/open-library/{isbn}`
-- GraphQL: `POST /graphql`
-- Interactions: `POST /api/interactions`, `GET /api/interactions/students/{id}`, `GET /api/interactions/favorites/{studentId}`, `POST /api/interactions/feedback`
-- Recommendations: `GET /api/recommendations/{studentId}?limit=12`, `POST /api/recommendations/reindex`
-- Admin analytics: `GET /api/analytics/overview`, `GET /api/analytics/top-books`
+```powershell
+cd backend/ai-service
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-All API routes except registration/login require a signed JWT. Catalog mutations and analytics routes require the ADMIN role.
+Si PowerShell bloque l'activation : `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, puis réactive l'environnement.
 
-## Recommendation approach
+## 4. Frontend Angular
+Dans un autre terminal :
 
-The AI service uses a transparent hybrid baseline:
-- Content-based similarity from student interests, book title, description, authors and categories.
-- Collaborative signal from positive ratings by students with overlapping positive ratings.
-- Collaborative weight grows with the student's interaction history (up to 65%).
-- Books already interacted with and explicitly rejected are filtered out.
+```powershell
+cd frontend
+npm install
+npm start
+```
 
-The recommendation service supplies live catalogue, profile and interaction snapshots to the AI service. This implementation is intentionally dependency-light and deterministic; a multilingual embedding model can be added later without changing the API contract.
+Ouvre `http://localhost:4200`. Le proxy Angular envoie `/api` et `/graphql` vers le Gateway sur le port 8080.
 
-## Data sources
+## 5. Données de démonstration
+Après la préparation de MySQL :
 
-Google Books API and Open Library are called on demand. Metadata is persisted in MySQL; no downloaded CSV dataset is required. The demo seed is synthetic test data only.
+```powershell
+cd backend/seed-data
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python seed.py
+```
 
-## Verification
+Comptes : `student01@recoia.test` à `student30@recoia.test` / `Student123!`; administrateur `admin@recoia.test` / `Admin123!`.
 
-GitHub Actions compiles all Maven modules, checks Python syntax and builds the Angular frontend. Docker image startup and end-to-end workflows still need to be exercised in the target environment.
+## Vérification et limites
+La CI compile les modules Maven en Java 17, vérifie la syntaxe Python et construit Angular. Le démarrage réel et les parcours end-to-end doivent être vérifiés sur la machine cible ; ils ne sont pas déclarés validés ici.
 
-## Important remaining production work
-
-Before public deployment, add rate limiting, stricter ownership checks (a student must only mutate their own interactions/profile), robust pagination and validation, database migrations, resilient retries/timeouts, secrets management and end-to-end integration tests. The Config Server is present as infrastructure but the services currently use their local application.yml defaults rather than importing remote configuration.
+Avant production, renforcer les contrôles de propriété des profils/interactions, compléter la persistance des recommandations et les événements analytics, synchroniser les notes moyennes, ajouter pagination/validation/migrations/tests d'intégration, et durcir les secrets, timeouts et retries.

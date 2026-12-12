@@ -69,7 +69,7 @@ Les composants visuels incluent navigation, cartes de livres, champs, boutons, b
 
 ## 4. Connexion Frontend ↔ Backend
 
-En développement, Angular tourne sur `http://localhost:4200` et son proxy transfère `/api` et `/graphql` vers `http://localhost:8080`. En Docker, Nginx sert l'application sur `http://localhost:8088` et transmet les requêtes au conteneur API Gateway.
+En développement, Angular tourne sur `http://localhost:4200` et son proxy transfère `/api` et `/graphql` vers `http://localhost:8080`. En local, Angular sert l'application sur `http://localhost:4200` et son proxy transmet les requêtes à l'API Gateway sur le port 8080.
 
 | Fonction UI | Méthode / URL Gateway | Service |
 |---|---|---|
@@ -116,7 +116,7 @@ REST est le canal principal du frontend. GraphQL est exposé par Catalog Service
 
 ## 6. Base de données MySQL
 
-Le compose utilise un serveur MySQL avec un schéma distinct par service. Les relations inter-services sont des identifiants échangés via API, et non des jointures SQL entre schémas.
+Le serveur MySQL installé localement héberge les schémas distincts des services. Les relations inter-services sont des identifiants échangés via API, et non des jointures SQL entre schémas.
 
 ### Schémas et entités principales
 
@@ -146,21 +146,19 @@ Les données de seed sont synthétiques et servent aux tests ; le catalogue peut
 
 ## 8. Démarrage
 
-### Docker
+### Exécution locale sans Docker
 
-Depuis `backend/` :
-1. Copier `.env.example` vers `.env` et modifier les secrets/mots de passe.
-2. Exécuter `docker compose up --build`.
-3. Ouvrir `http://localhost:8088`.
+Prérequis : JDK 17, Maven 3.9+, MySQL 8 local, Python 3.11+, Node.js 20+ et npm.
 
-### Développement Angular
-
-Depuis `frontend/` :
+1. Exécuter `backend/database/local-init.sql` dans MySQL avec un compte administrateur.
+2. Depuis `backend/`, lancer `./start-local.ps1` dans PowerShell.
+3. Dans `backend/ai-service/`, créer un environnement Python, installer `requirements.txt`, puis lancer `uvicorn app.main:app --host 127.0.0.1 --port 8000`.
+4. Depuis `frontend/` :
 ```bash
 npm install
 npm start
 ```
-Ouvrir `http://localhost:4200`. Le proxy Angular transmet les appels à la Gateway.
+Ouvrir `http://localhost:4200`. Le proxy Angular transmet les appels à la Gateway sur `http://localhost:8080`.
 
 ## 9. Validation et limites
 

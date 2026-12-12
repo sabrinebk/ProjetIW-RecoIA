@@ -1,15 +1,21 @@
 # RecoIA — Intelligent Book Recommendation System
 
-Full-stack application built with Spring Boot microservices, MySQL, Angular + Tailwind CSS and a Python AI recommendation service.
+Application full-stack de recommandation personnalisée de livres.
 
-- Frontend: [frontend/](frontend/) — Angular student and administrator experiences.
-- Backend: [backend/](backend/) — API Gateway, Eureka, Config Server, business microservices and AI.
-- Architecture and database documentation: [docs/FRONTEND-BACKEND-DATABASE.md](docs/FRONTEND-BACKEND-DATABASE.md).
+- Frontend : Angular 19 + Tailwind CSS dans [frontend/](frontend/).
+- Backend : microservices Java 17 / Spring Boot dans [backend/](backend/).
+- IA : Python + FastAPI + gRPC dans `backend/ai-service/`.
+- Base de données : MySQL.
+- Architecture : [documentation détaillée](docs/FRONTEND-BACKEND-DATABASE.md).
 
-## Quick start
+## Prérequis (sans Docker)
+JDK 17, Maven 3.9+, MySQL 8 installé localement, Python 3.11+, Node.js 20+ et npm.
 
-From `backend/`, configure `.env` then run `docker compose up --build`. The application UI is served at http://localhost:8088 and the API Gateway at http://localhost:8080.
+## Démarrage
+1. Exécuter `backend/database/local-init.sql` dans MySQL avec un compte administrateur.
+2. Depuis `backend/`, lancer `./start-local.ps1` dans PowerShell.
+3. Démarrer FastAPI dans `backend/ai-service/` (voir [backend/README.md](backend/README.md)).
+4. Depuis `frontend/`, exécuter `npm install` puis `npm start`.
+5. Ouvrir http://localhost:4200.
 
-For local Angular development, run `npm install && npm start` inside `frontend/`; the Angular dev proxy forwards `/api` to the gateway on port 8080.
-
-Read the architecture document before presenting or deploying the project. End-to-end runtime verification is still required on the target machine.
+Aucun conteneur Docker ni serveur Nginx n'est nécessaire.
