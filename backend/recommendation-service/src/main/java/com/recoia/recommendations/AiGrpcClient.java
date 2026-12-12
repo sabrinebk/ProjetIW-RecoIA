@@ -18,7 +18,7 @@ public class AiGrpcClient {
   byte[] text=caller.getBytes(StandardCharsets.UTF_8);byte[] request=new byte[text.length+2];request[0]=10;request[1]=(byte)text.length;System.arraycopy(text,0,request,2,text.length);
   byte[] response=ClientCalls.blockingUnaryCall(channel,PING,CallOptions.DEFAULT,request);
   Map<String,String> result=new HashMap<>();int i=0;
-  while(i<response.length){int tag=response[i++]&255;if((tag&7)!=2)break;int length=response[i++]&255;if(i+length>response.length)break;String value=new String(response,i,length,StandardCharsets.UTF_8);result.put(tag>>3,value);i+=length;}
+  while(i<response.length){int tag=response[i++]&255;if((tag&7)!=2)break;int length=response[i++]&255;if(i+length>response.length)break;String value=new String(response,i,length,StandardCharsets.UTF_8);result.put(String.valueOf(tag >> 3), value);i+=length;}
   return Map.of("status",result.getOrDefault("1","UNKNOWN"),"engine",result.getOrDefault("2","unknown"));
  }
  @PreDestroy public void close(){channel.shutdown();}
