@@ -69,7 +69,7 @@ Les composants visuels incluent navigation, cartes de livres, champs, boutons, b
 
 ## 4. Connexion Frontend ↔ Backend
 
-En développement, Angular tourne sur `http://localhost:4200` et son proxy transfère `/api` et `/graphql` vers `http://localhost:8080`. En local, Angular sert l'application sur `http://localhost:4200` et son proxy transmet les requêtes à l'API Gateway sur le port 8080.
+En local, Angular tourne sur `http://localhost:4200` et son proxy transfère `/api` et `/graphql` vers l'API Gateway sur `http://localhost:8080`.
 
 | Fonction UI | Méthode / URL Gateway | Service |
 |---|---|---|
@@ -162,7 +162,7 @@ Ouvrir `http://localhost:4200`. Le proxy Angular transmet les appels à la Gatew
 
 ## 9. Validation et limites
 
-Le code frontend et les URL d'API ont été alignés sur les contrôleurs présents. La compilation Angular, le démarrage Docker complet, les tests de parcours et la compatibilité de chaque réponse réelle doivent encore être exécutés sur la machine cible : le projet n'est donc pas encore certifié end-to-end.
+Le code frontend et les URL d'API ont été alignés sur les contrôleurs présents. La compilation Angular, le démarrage des services, les tests de parcours et la compatibilité de chaque réponse réelle doivent encore être exécutés sur la machine cible : le projet n'est donc pas encore certifié end-to-end.
 
 Travaux backend à compléter avant production :
 - renforcer l'autorisation de propriété pour empêcher un étudiant de modifier le profil ou les interactions d'un autre ;
