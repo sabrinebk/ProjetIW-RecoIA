@@ -4,8 +4,7 @@ spring:
   cloud:
     gateway:
       discovery:
-        locator:
-          enabled: true
+        locator: {enabled: true}
       routes:
         - id: users
           uri: lb://USER-SERVICE
@@ -25,7 +24,7 @@ spring:
       globalcors:
         corsConfigurations:
           '[/**]':
-            allowedOrigins: "http://localhost:4200"
+            allowedOrigins: ["http://localhost:4200", "http://localhost:8088"]
             allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
             allowedHeaders: "*"
             allowCredentials: true

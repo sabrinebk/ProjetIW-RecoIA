@@ -1,17 +1,18 @@
 # RecoIA backend
 
-Java 21 / Spring Boot 3.4 / Spring Cloud microservices and Python FastAPI AI service.
+Java 21 / Spring Boot 3.4 / Spring Cloud microservices and Python FastAPI AI service. The Angular + Tailwind frontend is in the sibling `../frontend` directory and is included in Docker Compose.
 
 ## Services and ports
 
 | Service | Port | Responsibility |
 |---|---:|---|
+| Frontend (Nginx) | 8088 | Angular application and reverse proxy |
 | Discovery Server | 8761 | Eureka service registry |
 | Config Server | 8888 | Spring Cloud Config native profile |
 | API Gateway | 8080 | Single entry point, JWT verification and role checks |
 | User Service | 8081 | Registration, BCrypt passwords, student profile and JWT issuance |
 | Catalog Service | 8082 | Book CRUD, Google Books import/search, Open Library lookup and GraphQL |
-| Interaction Service | 8083 | Views, ratings, reviews, favorites and recommendation feedback |
+| Interaction Service | 8083 | Views, ratings, comments, favorites and recommendation feedback |
 | Recommendation Service | 8084 | Loads user/catalog/interaction snapshots and calls AI |
 | Analytics Service | 8085 | Catalog and interaction metrics for administrators |
 | AI Service | 8000 / 50051 | FastAPI hybrid ranking and gRPC health bridge |
@@ -22,7 +23,7 @@ Each business service has its own MySQL schema. The local Compose stack uses one
 
 1. Copy `.env.example` to `.env` and replace all passwords and the JWT secret.
 2. From this directory run `docker compose up --build`.
-3. API Gateway: `http://localhost:8080`; Eureka dashboard: `http://localhost:8761`; AI health: `http://localhost:8000/health`.
+3. Open the Angular app at `http://localhost:8088`. API Gateway: `http://localhost:8080`; Eureka dashboard: `http://localhost:8761`; AI health: `http://localhost:8000/health`.
 4. GraphQL endpoint: `http://localhost:8080/graphql` (requires a valid bearer token).
 
 To generate the required demo data, run `docker compose --profile seed up --build seed-data`. This creates 30 synthetic students, one administrator and sample book metadata. Demo credentials:
@@ -30,6 +31,10 @@ To generate the required demo data, run `docker compose --profile seed up --buil
 - Admin: `admin@recoia.test`, password `Admin123!`
 
 Change demo credentials and the JWT secret before any deployment.
+
+## Frontend development
+
+From `../frontend` run `npm install` and `npm start`. The dev server listens on port 4200 and its proxy forwards `/api` and `/graphql` to port 8080. Angular only communicates with the Gateway, never directly with MySQL or the business service ports.
 
 ## Main routes
 
@@ -60,7 +65,7 @@ Google Books API and Open Library are called on demand. Metadata is persisted in
 
 ## Verification
 
-GitHub Actions compiles all Maven modules and runs Python syntax checks on pushes and pull requests. Docker image startup and end-to-end workflows still need to be exercised in the target environment.
+GitHub Actions compiles all Maven modules, checks Python syntax and builds the Angular frontend. Docker image startup and end-to-end workflows still need to be exercised in the target environment.
 
 ## Important remaining production work
 
