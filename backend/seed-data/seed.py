@@ -1,10 +1,10 @@
 import os, time, random, bcrypt, mysql.connector
 random.seed(42)
-host=os.getenv("DB_HOST","localhost"); user=os.getenv("DB_USER","recoia"); password=os.getenv("DB_PASSWORD","recoia")
+host=os.getenv("DB_HOST","localhost"); port=int(os.getenv("DB_PORT","3308")); user=os.getenv("DB_USER","recoia"); password=os.getenv("DB_PASSWORD","recoia")
 conn=None
 for _ in range(40):
     try:
-        conn=mysql.connector.connect(host=host,user=user,password=password)
+        conn=mysql.connector.connect(host=host,port=port,user=user,password=password)
         break
     except Exception:
         time.sleep(3)

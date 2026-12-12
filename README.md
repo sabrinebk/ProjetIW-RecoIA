@@ -9,7 +9,7 @@ Application full-stack de recommandation personnalisée de livres.
 - Architecture : [documentation détaillée](docs/FRONTEND-BACKEND-DATABASE.md).
 
 ## Prérequis (sans Docker)
-JDK 17, Maven 3.9+, MySQL 8 installé localement, Python 3.11+, Node.js 20+ et npm.
+JDK 17, Maven 3.9+, MySQL de WampServer sur le port 3308, Python 3.11+, Node.js 20+ et npm.
 
 ## Démarrage
 1. Exécuter `backend/database/local-init.sql` dans MySQL avec un compte administrateur.

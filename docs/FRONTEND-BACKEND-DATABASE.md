@@ -116,7 +116,7 @@ REST est le canal principal du frontend. GraphQL est exposé par Catalog Service
 
 ## 6. Base de données MySQL
 
-Le serveur MySQL installé localement héberge les schémas distincts des services. Les relations inter-services sont des identifiants échangés via API, et non des jointures SQL entre schémas.
+Le serveur MySQL WampServer sur le port 3308 héberge les schémas distincts des services. Les relations inter-services sont des identifiants échangés via API, et non des jointures SQL entre schémas.
 
 ### Schémas et entités principales
 
@@ -148,9 +148,9 @@ Les données de seed sont synthétiques et servent aux tests ; le catalogue peut
 
 ### Exécution locale sans Docker
 
-Prérequis : JDK 17, Maven 3.9+, MySQL 8 local, Python 3.11+, Node.js 20+ et npm.
+Prérequis : JDK 17, Maven 3.9+, MySQL WampServer sur le port 3308, Python 3.11+, Node.js 20+ et npm.
 
-1. Exécuter `backend/database/local-init.sql` dans MySQL avec un compte administrateur.
+1. Dans phpMyAdmin WampServer (MySQL port 3308), exécuter `backend/database/local-init.sql` avec un compte administrateur.
 2. Depuis `backend/`, lancer `./start-local.ps1` dans PowerShell.
 3. Dans `backend/ai-service/`, créer un environnement Python, installer `requirements.txt`, puis lancer `uvicorn app.main:app --host 127.0.0.1 --port 8000`.
 4. Depuis `frontend/` :

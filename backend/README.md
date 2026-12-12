@@ -5,7 +5,7 @@ Backend Java 17 / Spring Boot 3.4 et service IA Python FastAPI. Le frontend Angu
 ## Prérequis
 - JDK 17
 - Maven 3.9+
-- MySQL 8 local, démarré comme service Windows
+- MySQL de WampServer, démarré sur le port 3308
 - Python 3.11+
 - Node.js 20+ et npm
 
@@ -25,7 +25,7 @@ Backend Java 17 / Spring Boot 3.4 et service IA Python FastAPI. Le frontend Angu
 | AI Service | 8000 / 50051 | FastAPI et gRPC |
 
 ## 1. Préparer MySQL
-Démarre MySQL depuis Windows Services ou MySQL Workbench. Exécute `database/local-init.sql` dans MySQL Workbench avec un compte administrateur. Les services utilisent par défaut `localhost:3306`, utilisateur `recoia`, mot de passe `recoia`. Modifie les variables `DB_USER`, `DB_PASSWORD` et `DB_URL` si tes identifiants sont différents.
+Démarre MySQL depuis Windows Services ou MySQL Workbench. Ouvre phpMyAdmin depuis WampServer, connecte-toi au serveur MySQL (port 3308) avec ton compte administrateur (souvent `root`, mot de passe vide si tu ne l'as pas changé), puis exécute `database/local-init.sql`. Les services utilisent `localhost:3308`, utilisateur `recoia`, mot de passe `recoia`.
 
 ## 2. Démarrer les services Java
 Depuis le dossier `backend/`, exécute dans PowerShell :

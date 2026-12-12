@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 @Component
 public class AiGrpcClient {
- private final ManagedChannel channel=ManagedChannelBuilder.forAddress(System.getenv().getOrDefault("AI_GRPC_HOST","localhost"),Integer.parseInt(System.getenv().getOrDefault("AI_GRPC_PORT","50051"))).usePlaintext().build();
+ private final ManagedChannel channel=ManagedChannelBuilder.forAddress(System.getenv().getOrDefault("AI_GRPC_HOST","ai-service"),Integer.parseInt(System.getenv().getOrDefault("AI_GRPC_PORT","50051"))).usePlaintext().build();
  private static final MethodDescriptor.Marshaller<byte[]> MARSHALLER=new MethodDescriptor.Marshaller<>() {
   public InputStream stream(byte[] value){return new ByteArrayInputStream(value);}
   public byte[] parse(InputStream stream){try{return stream.readAllBytes();}catch(IOException e){throw new UncheckedIOException(e);}}
