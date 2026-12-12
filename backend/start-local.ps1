@@ -130,11 +130,33 @@ function Start-AIService {
     }
 
     $requirements = Join-Path $aiRoot "requirements.txt"
-    $installCheck = & $venvPython -c "import fastapi, uvicorn, grpc" 2>$null
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "Installing AI-service Python dependencies..." -ForegroundColor Cyan
-        & $venvPython -m pip install -r $requirements
-        if ($LASTEXITCODE -ne 0) { throw "AI-service dependency installation failed." }
+    if (-not (Test-Path -LiteralPath $requirements)) {
+        throw "AI-service requirements file not found: $requirements"
+    }
+
+    # Use Start-Process because native Python stderr can terminate Windows PowerShell 5.1
+    # when ErrorActionPreference is Stop, even when a missing import is an expected check.
+    $checkOut = Join-Path $env:TEMP ("recoia-ai-check-" + $PID + ".out")
+    $checkErr = Join-Path $env:TEMP ("recoia-ai-check-" + $PID + ".err")
+    try {
+        $checkProcess = Start-Process -FilePath $venvPython -ArgumentList @("-c", "import fastapi, uvicorn, grpc") -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
+        if ($checkProcess.ExitCode -ne 0) {
+            Write-Host "Installing AI-service Python dependencies from requirements.txt..." -ForegroundColor Cyan
+            $pipProcess = Start-Process -FilePath $venvPython -ArgumentList @("-m", "pip", "install", "-r", $requirements) -Wait -PassThru -NoNewWindow
+            if ($pipProcess.ExitCode -ne 0) {
+                throw "AI-service dependency installation failed (exit code $($pipProcess.ExitCode))."
+            }
+            $verifyProcess = Start-Process -FilePath $venvPython -ArgumentList @("-c", "import fastapi, uvicorn, grpc") -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
+            if ($verifyProcess.ExitCode -ne 0) {
+                $details = ""
+                if (Test-Path -LiteralPath $checkErr) { $details = Get-Content -LiteralPath $checkErr -Raw }
+                throw "AI-service Python dependencies are still unavailable. $details"
+            }
+        }
+        Write-Host "AI-service Python dependencies are installed." -ForegroundColor Green
+    }
+    finally {
+        Remove-Item -LiteralPath $checkOut, $checkErr -Force -ErrorAction SilentlyContinue
     }
 
     if (-not (Test-TcpPort -Port 8000)) {
