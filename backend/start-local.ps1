@@ -139,14 +139,14 @@ function Start-AIService {
     $checkOut = Join-Path $env:TEMP ("recoia-ai-check-" + $PID + ".out")
     $checkErr = Join-Path $env:TEMP ("recoia-ai-check-" + $PID + ".err")
     try {
-        $checkProcess = Start-Process -FilePath $venvPython -ArgumentList @("-c", "import fastapi,uvicorn,grpc") -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
+        $checkProcess = Start-Process -FilePath $venvPython -ArgumentList '-c "import fastapi; import uvicorn; import grpc"' -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
         if ($checkProcess.ExitCode -ne 0) {
             Write-Host "Installing AI-service Python dependencies from requirements.txt..." -ForegroundColor Cyan
             $pipProcess = Start-Process -FilePath $venvPython -ArgumentList @("-m", "pip", "install", "-r", $requirements) -Wait -PassThru -NoNewWindow
             if ($pipProcess.ExitCode -ne 0) {
                 throw "AI-service dependency installation failed (exit code $($pipProcess.ExitCode))."
             }
-            $verifyProcess = Start-Process -FilePath $venvPython -ArgumentList @("-c", "import fastapi,uvicorn,grpc") -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
+            $verifyProcess = Start-Process -FilePath $venvPython -ArgumentList '-c "import fastapi; import uvicorn; import grpc"' -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $checkOut -RedirectStandardError $checkErr
             if ($verifyProcess.ExitCode -ne 0) {
                 $details = ""
                 if (Test-Path -LiteralPath $checkErr) { $details = Get-Content -LiteralPath $checkErr -Raw }
