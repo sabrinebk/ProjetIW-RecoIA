@@ -69,15 +69,15 @@ def main():
     conn = mysql.connector.connect(host=args.db_host, port=args.db_port, user=args.db_user,
                                    password=args.db_password, database="recoia_catalog")
     cur = conn.cursor()
-    cur.execute("""INSERT INTO books
+    book_sql = """INSERT INTO books
       (isbn,title,authors,categories,description,published_year,thumbnail_url,language,average_rating,ratings_count,active)
       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,TRUE)
       ON DUPLICATE KEY UPDATE title=VALUES(title),authors=VALUES(authors),
       categories=VALUES(categories),published_year=VALUES(published_year),
       thumbnail_url=COALESCE(NULLIF(VALUES(thumbnail_url),''),thumbnail_url),
       language=VALUES(language),average_rating=VALUES(average_rating),
-      ratings_count=VALUES(ratings_count),active=TRUE""")
-    cur.executemany(cur.statement, list(books.values()))
+      ratings_count=VALUES(ratings_count),active=TRUE"""
+    cur.executemany(book_sql, list(books.values()))
     conn.commit()
     cur.execute("SELECT id,isbn FROM books WHERE isbn LIKE 'gb:%'")
     work_to_db = {isbn[3:]: int(book_id) for book_id, isbn in cur.fetchall()}
