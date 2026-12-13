@@ -19,9 +19,9 @@ def rows(name):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--max-ratings", type=int, default=1_000_000,
+    p.add_argument("--max-ratings", type=int, default=250_000,
                    help="Maximum historical ratings (0 = import all rows; default 1,000,000)")
-    p.add_argument("--max-to-read", type=int, default=250_000,
+    p.add_argument("--max-to-read", type=int, default=50_000,
                    help="Maximum to-read rows (0 = import all rows)")
     p.add_argument("--db-host", default=os.getenv("DB_HOST", "localhost"))
     p.add_argument("--db-port", type=int, default=int(os.getenv("DB_PORT", "3308")))
@@ -43,7 +43,7 @@ def main():
         tags_by_goodreads_id[gid].sort(reverse=True)
 
     books = {}
-    work_to_key = {}
+    isbn_by_work = {}
     for r in rows("books.csv"):
         work = (r.get("work_id") or "").strip()
         gid = (r.get("goodreads_book_id") or "").strip()
@@ -53,7 +53,9 @@ def main():
             year = int(float(r.get("original_publication_year") or 0)) or None
         except (ValueError, TypeError):
             year = None
-        key = "gb:" + work
+        raw_isbn = (r.get("isbn13") or r.get("isbn") or "").strip()
+        key = raw_isbn if raw_isbn else "gb:" + work
+        isbn_by_work[work] = key
         title = (r.get("title") or r.get("original_title") or "Untitled").strip()[:500]
         genres = ", ".join(name for _, name in tags_by_goodreads_id.get(gid, [])[:8])[:200]
         try: avg = float(r.get("average_rating") or 0)
@@ -63,7 +65,6 @@ def main():
         books[work] = (key, title, (r.get("authors") or "")[:1000], genres,
                        None, year, r.get("image_url") or None,
                        r.get("language_code") or None, avg, count)
-        work_to_key[work] = key
 
     print(f"Livres Goodbooks préparés : {len(books):,}")
     conn = mysql.connector.connect(host=args.db_host, port=args.db_port, user=args.db_user,
@@ -79,8 +80,9 @@ def main():
       ratings_count=VALUES(ratings_count),active=TRUE"""
     cur.executemany(book_sql, list(books.values()))
     conn.commit()
-    cur.execute("SELECT id,isbn FROM books WHERE isbn LIKE 'gb:%'")
-    work_to_db = {isbn[3:]: int(book_id) for book_id, isbn in cur.fetchall()}
+    cur.execute("SELECT id,isbn FROM books WHERE isbn IS NOT NULL")
+    db_by_isbn = {isbn: int(book_id) for book_id, isbn in cur.fetchall()}
+    work_to_db = {work: db_by_isbn[isbn] for work, isbn in isbn_by_work.items() if isbn in db_by_isbn}
     cur.close()
     conn.close()
 
