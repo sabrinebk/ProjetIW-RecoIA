@@ -238,4 +238,6 @@ Write-Host "Eureka: http://localhost:8761" -ForegroundColor Green
 Write-Host "API Gateway: http://localhost:8080" -ForegroundColor Green
 Write-Host "AI API: http://localhost:8000/docs" -ForegroundColor Green
 Write-Host "AI gRPC: localhost:50051" -ForegroundColor Green
+Write-Host "Service logs: $logsDir" -ForegroundColor Cyan
+Write-Host "Diagnostic: .\diagnose.ps1" -ForegroundColor Cyan
 Write-Host "Keep all service PowerShell windows open while using the application." -ForegroundColor Yellow
