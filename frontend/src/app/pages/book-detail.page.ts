@@ -71,8 +71,9 @@ export class BookDetailPage implements OnInit {
     this.api.bookReviews(id).subscribe({ next: r => this.reviews.set(r || []), error: () => this.reviews.set([]) });
   }
   uid(): number {
-    const id = this.auth.user()?.id ?? this.auth.user()?.userId;
-    return typeof id === 'number' && id > 0 ? id : 0;
+    const rawId = this.auth.user()?.id ?? this.auth.user()?.userId;
+    const id = Number(rawId);
+    return Number.isSafeInteger(id) && id > 0 ? id : 0;
   }
   rate(b: Book) {
     if (!this.uid()) { this.message.set('Reconnectez-vous pour noter ce livre.'); return; }
