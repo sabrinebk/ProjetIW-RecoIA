@@ -2,6 +2,8 @@ $ErrorActionPreference = "Stop"
 
 $backendRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $aiRoot = Join-Path $backendRoot "ai-service"
+$logsDir = Join-Path $backendRoot "logs"
+New-Item -ItemType Directory -Force -Path $logsDir | Out-Null
 
 # Technical infrastructure: registry -> configuration -> API entry point.
 $technicalServices = @(
@@ -85,14 +87,21 @@ function Start-RecoIAService {
         return
     }
 
+    # Persist complete Maven output while keeping the interactive service window.
+    $logFile = Join-Path $logsDir "$ServiceName.log"
+    $escapedRoot = $backendRoot.Replace("'", "''")
+    $escapedLog = $logFile.Replace("'", "''")
+
     # Force a clean recompilation of catalog-service so the Java -parameters
     # metadata fix is applied even when target/classes contains older classes.
     if ($ServiceName -eq "catalog-service") {
-        $command = "Set-Location -LiteralPath '$backendRoot'; mvn -pl '$ServiceName' clean spring-boot:run"
+        $mavenCommand = "mvn -pl '$ServiceName' clean spring-boot:run"
     }
     else {
-        $command = "Set-Location -LiteralPath '$backendRoot'; mvn -pl '$ServiceName' spring-boot:run"
+        $mavenCommand = "mvn -pl '$ServiceName' spring-boot:run"
     }
+
+    $command = "Set-Location -LiteralPath '$escapedRoot'; $mavenCommand 2>&1 | Tee-Object -FilePath '$escapedLog' -Append"
 
     Start-Process -FilePath "powershell.exe" -WorkingDirectory $backendRoot -ArgumentList @(
         "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $command
@@ -160,7 +169,11 @@ function Start-AIService {
     }
 
     if (-not (Test-TcpPort -Port 8000)) {
-        $apiCommand = "Set-Location -LiteralPath '$aiRoot'; & '$venvPython' -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+        $apiLog = Join-Path $logsDir "ai-service.log"
+        $escapedAiRoot = $aiRoot.Replace("'", "''")
+        $escapedPython = $venvPython.Replace("'", "''")
+        $escapedApiLog = $apiLog.Replace("'", "''")
+        $apiCommand = "Set-Location -LiteralPath '$escapedAiRoot'; & '$escapedPython' -m uvicorn app.main:app --host 127.0.0.1 --port 8000 2>&1 | Tee-Object -FilePath '$escapedApiLog' -Append"
         Start-Process -FilePath "powershell.exe" -WorkingDirectory $aiRoot -ArgumentList @(
             "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $apiCommand
         ) | Out-Null
@@ -170,7 +183,11 @@ function Start-AIService {
     }
 
     if (-not (Test-TcpPort -Port 50051)) {
-        $grpcCommand = "Set-Location -LiteralPath '$aiRoot'; & '$venvPython' -m app.grpc_server"
+        $grpcLog = Join-Path $logsDir "ai-grpc.log"
+        $escapedAiRoot = $aiRoot.Replace("'", "''")
+        $escapedPython = $venvPython.Replace("'", "''")
+        $escapedGrpcLog = $grpcLog.Replace("'", "''")
+        $grpcCommand = "Set-Location -LiteralPath '$escapedAiRoot'; & '$escapedPython' -m app.grpc_server 2>&1 | Tee-Object -FilePath '$escapedGrpcLog' -Append"
         Start-Process -FilePath "powershell.exe" -WorkingDirectory $aiRoot -ArgumentList @(
             "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $grpcCommand
         ) | Out-Null
