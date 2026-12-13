@@ -20,3 +20,5 @@ venv/
 # IDE
 .idea/
 .vscode/
+# Local diagnostic logs (never commit runtime logs)
+logs/
