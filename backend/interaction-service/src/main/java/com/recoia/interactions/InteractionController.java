@@ -1,6 +1,8 @@
 package com.recoia.interactions;
 
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.*;
 import org.springframework.web.client.RestClient;
 import java.util.*;
@@ -8,6 +10,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/interactions")
 public class InteractionController {
+    private static final Logger log = LoggerFactory.getLogger(InteractionController.class);
     private final InteractionRepository repo;
     private final RestClient users = RestClient.builder()
         .baseUrl(System.getenv().getOrDefault("USER_URL", "http://localhost:8081"))
@@ -65,7 +68,9 @@ public class InteractionController {
                     Map<?, ?> user = users.get().uri("/api/users/{id}", i.studentId)
                         .retrieve().body(Map.class);
                     if (user != null) name = Objects.toString(user.get("fullName"), name);
-                } catch (Exception ignored) { }
+                } catch (Exception ex) {
+                    log.warn("Unable to resolve display name for studentId={} while loading book reviews", i.studentId, ex);
+                }
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("id", i.id);
                 row.put("studentId", i.studentId);
