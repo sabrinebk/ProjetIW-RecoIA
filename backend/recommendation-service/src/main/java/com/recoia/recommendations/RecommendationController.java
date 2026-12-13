@@ -13,7 +13,7 @@ public class RecommendationController {
  @GetMapping("/{studentId}") public Object recommend(@PathVariable Long studentId,@RequestParam(defaultValue="12") int limit){
   grpc.ping("recommendation-service");
   List<?> books=catalog.get().uri("/api/books").retrieve().body(List.class);
-  List<?> history=interactions.get().uri("/api/interactions/students/{id}",studentId).retrieve().body(List.class);
+  // The AI service needs the global interaction history to compare readers and build collaborative recommendations.\n  List<?> history=interactions.get().uri("/api/interactions").retrieve().body(List.class);
   Map<?,?> profile=users.get().uri("/api/users/{id}",studentId).retrieve().body(Map.class);
   Map<String,Object> request=new HashMap<>(); request.put("student_id",studentId); request.put("limit",Math.max(1,Math.min(limit,50)));
   request.put("interests",Objects.toString(profile.get("interests"),"")); request.put("books",books); request.put("interactions",history);
