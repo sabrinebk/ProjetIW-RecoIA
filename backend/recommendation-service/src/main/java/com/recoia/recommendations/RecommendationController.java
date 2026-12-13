@@ -11,7 +11,7 @@ public class RecommendationController {
  private final AiGrpcClient grpc;
  public RecommendationController(AiGrpcClient grpc){this.grpc=grpc;}
  @GetMapping("/{studentId}") public Object recommend(@PathVariable Long studentId,@RequestParam(defaultValue="12") int limit){
-  grpc.ping("recommendation-service");
+  // Recommendations are served by the AI HTTP API; gRPC health must not block this endpoint.
   List<?> books=catalog.get().uri("/api/books").retrieve().body(List.class);
   // The AI service needs the global interaction history to compare readers and build collaborative recommendations.\n  List<?> history=interactions.get().uri("/api/interactions").retrieve().body(List.class);
   Map<?,?> profile=users.get().uri("/api/users/{id}",studentId).retrieve().body(Map.class);
