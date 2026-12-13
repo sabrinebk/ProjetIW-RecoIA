@@ -1,4 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -50,8 +52,9 @@ export class CatalogPage implements OnInit {
   ngOnInit() { this.load(); }
 
   private userId(): number | null {
-    const id = this.auth.user()?.id ?? this.auth.user()?.userId;
-    return typeof id === 'number' && id > 0 ? id : null;
+    const rawId = this.auth.user()?.id ?? this.auth.user()?.userId;
+    const id = Number(rawId);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
   }
 
   load() {
@@ -87,7 +90,7 @@ export class CatalogPage implements OnInit {
     if (!studentId) { this.error.set('Votre session utilisateur est introuvable. Déconnectez-vous puis reconnectez-vous.'); return; }
     const wasFavorite = this.isFavorite(book.id);
     this.busy.update(current => new Set(current).add(book.id));
-    const request = wasFavorite
+    const request: Observable<unknown> = wasFavorite
       ? this.api.removeFavorite(studentId, book.id)
       : this.api.addFavorite(studentId, book.id);
     request.subscribe({
@@ -100,7 +103,7 @@ export class CatalogPage implements OnInit {
         this.busy.update(current => { const next = new Set(current); next.delete(book.id); return next; });
         this.error.set(wasFavorite ? 'Livre retiré des favoris.' : 'Livre ajouté aux favoris.');
       },
-      error: err => {
+      error: (err: HttpErrorResponse) => {
         this.busy.update(current => { const next = new Set(current); next.delete(book.id); return next; });
         this.error.set(err.status === 404 && wasFavorite ? 'Ce livre n’était déjà plus dans vos favoris.' : 'Échec de la mise à jour des favoris. Vérifiez que vous êtes connecté.');
         this.loadFavorites();
