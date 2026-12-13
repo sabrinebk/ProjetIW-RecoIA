@@ -28,7 +28,7 @@ import { Book } from '../models';
         <div class="pt-4"><span class="text-xs font-bold uppercase tracking-wider text-clay">{{b.categories||'À découvrir'}}</span><h3 class="serif mt-2 line-clamp-2 text-xl font-bold text-cocoa">{{b.title}}</h3><p class="mt-1 text-sm muted">{{b.authors||'Auteur non renseigné'}}</p><div class="mt-3 flex items-center justify-between text-sm"><span class="text-amber-600">★ {{b.averageRating||'—'}}</span><span class="muted">{{b.publishedYear||''}}</span></div></div>
       </a>
       <div class="mt-4 flex gap-2"><a [routerLink]="['/livre',b.id]" class="btn-soft flex-1 text-center text-sm">Voir le livre</a>
-        <button class="rounded-xl border border-[#eee2da] px-3" [class.bg-[#f5e9e1]]="isFavorite(b.id)" [attr.aria-pressed]="isFavorite(b.id)" [disabled]="busy().has(b.id)" [title]="isFavorite(b.id)?'Retirer des favoris':'Ajouter aux favoris'" (click)="toggleFavorite(b)">{{isFavorite(b.id)?'♥':'♡'}}</button>
+        <button class="rounded-xl border border-[#eee2da] px-3" [style.background]="isFavorite(b.id) ? '#f5e9e1' : null" [attr.aria-pressed]="isFavorite(b.id)" [disabled]="busy().has(b.id)" [title]="isFavorite(b.id)?'Retirer des favoris':'Ajouter aux favoris'" (click)="toggleFavorite(b)">{{isFavorite(b.id)?'♥':'♡'}}</button>
       </div>
     </article>
   </div>
