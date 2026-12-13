@@ -20,7 +20,7 @@ def rows(name):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--max-ratings", type=int, default=250_000,
-                   help="Maximum historical ratings (0 = import all rows; default 1,000,000)")
+                   help="Maximum historical ratings (0 = import all rows; default 250,000)")
     p.add_argument("--max-to-read", type=int, default=50_000,
                    help="Maximum to-read rows (0 = import all rows)")
     p.add_argument("--db-host", default=os.getenv("DB_HOST", "localhost"))
@@ -53,8 +53,7 @@ def main():
             year = int(float(r.get("original_publication_year") or 0)) or None
         except (ValueError, TypeError):
             year = None
-        raw_isbn = (r.get("isbn13") or r.get("isbn") or "").strip()
-        key = raw_isbn if raw_isbn else "gb:" + work
+        key = "gb:" + work
         isbn_by_work[work] = key
         title = (r.get("title") or r.get("original_title") or "Untitled").strip()[:500]
         genres = ", ".join(name for _, name in tags_by_goodreads_id.get(gid, [])[:8])[:200]
