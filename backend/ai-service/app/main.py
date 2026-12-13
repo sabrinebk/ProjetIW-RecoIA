@@ -49,5 +49,15 @@ def recommend(req:RecommendationRequest):
   collab=collaborative[bid]
   score=(1-weight)*content+weight*collab
   if score>0: ranked.append({"book":b,"score":round(score,4),"reason":"Proche de vos centres d'intérêt" if content>=collab else "Apprécié par des étudiants aux goûts proches"})
+ # Cold-start fallback: when profile/history has no overlap with metadata,
+ # recommend unseen books using their available catalogue/Goodreads popularity.
+ if not ranked:
+  for b in books:
+   bid=int(b.get("id",0))
+   if bid in seen or bid in rejected: continue
+   rating=float(value(b,"average_rating","averageRating",0) or 0)
+   count=int(value(b,"ratings_count","ratingsCount",0) or 0)
+   popularity=(max(0.0,min(5.0,rating))/5.0)+(min(max(count,0),10000)/100000.0)
+   ranked.append({"book":b,"score":round(max(popularity,0.01),4),"reason":"Suggestion de découverte basée sur la popularité du catalogue"})
  ranked.sort(key=lambda x:x["score"],reverse=True)
  return {"studentId":req.student_id,"strategy":"hybrid-content-collaborative","recommendations":ranked[:req.limit]}
