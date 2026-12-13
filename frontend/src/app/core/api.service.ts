@@ -7,6 +7,7 @@ const API='/api';
  profile(id:number){return this.http.get<User>(API+'/users/'+id)}
  updateProfile(id:number,data:{interests:string;studyProgram:string;preferredLanguage:string}){return this.http.put<User>(API+'/users/'+id+'/interests',data)}
  interactions(id:number){return this.http.get<Interaction[]>(API+'/interactions/students/'+id)}
+ bookReviews(id:number){return this.http.get<Interaction[]>(API+'/interactions/books/'+id)}
  favorites(id:number){return this.http.get<Interaction[]>(API+'/interactions/favorites/'+id)}
  addInteraction(data:Interaction){return this.http.post<Interaction>(API+'/interactions',data)}
  feedback(studentId:number,bookId:number,accepted:boolean){return this.http.post(API+'/interactions/feedback',{studentId,bookId,accepted})}
