@@ -40,7 +40,7 @@ Depuis PowerShell :
 ```powershell
 cd backend/seed-data
 py -3.12 -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python seed.py
 ```
@@ -86,7 +86,7 @@ Depuis `backend/ai-service` :
 
 ```powershell
 py -3.12 -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
@@ -95,7 +95,7 @@ python -m pip install -r requirements.txt
 Depuis `backend/` :
 
 ```powershell
-.\\start-local.ps1
+.\start-local.ps1
 ```
 
 Le script démarre l'infrastructure technique, le service IA, puis les cinq services métier. Garde les fenêtres PowerShell ouvertes.
