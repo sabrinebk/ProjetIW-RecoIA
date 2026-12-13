@@ -30,7 +30,7 @@ Après avoir exécuté `backend/database/local-init.sql` et `python seed.py` :
 py -3.12 import_goodbooks.py
 ```
 
-Par défaut, l'import prend jusqu'à 1 000 000 de notes et 250 000 entrées « to-read » pour limiter la charge locale. Pour importer toutes les notes et toutes les entrées « to-read » :
+Par défaut, l'import prend jusqu'à 250 000 notes et 50 000 entrées « to-read » pour limiter la charge locale. Pour importer toutes les notes et toutes les entrées « to-read » :
 
 ```powershell
 py -3.12 import_goodbooks.py --max-ratings 0 --max-to-read 0
