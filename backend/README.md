@@ -60,11 +60,13 @@ python import_goodbooks.py
 
 Le téléchargement récupère les cinq CSV publics : `books.csv`, `ratings.csv`, `book_tags.csv`, `tags.csv`, `to_read.csv`.
 
-Par défaut, l'import ajoute jusqu'à 1 000 000 notes et 250 000 entrées « to-read » pour préserver les ressources d'un poste de développement. Pour importer toutes les interactions du dataset :
+Par défaut, l'import ajoute jusqu'à 250 000 notes et 50 000 entrées « to-read » pour préserver les ressources d'un poste de développement. Pour importer toutes les interactions du dataset :
 
 ```powershell
 python import_goodbooks.py --max-ratings 0 --max-to-read 0
 ```
+
+Si une ancienne base contient des lignes importées par l'ancien importeur UCSD, sauvegarder les bases puis exécuter une seule fois `database/migrate-to-goodbooks.sql` avant l'import Goodbooks.
 
 L'import est relançable : les livres sont identifiés par `gb:<work_id>` et seules les interactions de types `DATASET_RATING` et `DATASET_TO_READ` sont remplacées. Les interactions réelles RecoIA sont conservées.
 
