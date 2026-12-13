@@ -14,7 +14,8 @@ public class UserController {
  @PostMapping("/auth/login") public ResponseEntity<?> login(@RequestBody Map<String,String> r){
   var u=users.findByEmail(Objects.toString(r.get("email"),"").toLowerCase());
   if(u.isEmpty()||!encoder.matches(Objects.toString(r.get("password"),""),u.get().passwordHash))return ResponseEntity.status(401).body(Map.of("error","Identifiants invalides"));
-  return ResponseEntity.ok(Map.of("userId",u.get().id,"fullName",u.get().fullName,"email",u.get().email,"role",u.get().role,"token",jwt.issue(u.get().email,u.get().role)));
+  User user=u.get();
+  return ResponseEntity.ok(Map.of("id",user.id,"userId",user.id,"fullName",user.fullName,"email",user.email,"role",user.role,"token",jwt.issue(user.email,user.role)));
  }
  @GetMapping("/users/{id}") public ResponseEntity<?> get(@PathVariable Long id){return users.findById(id).<ResponseEntity<?>>map(u->ResponseEntity.ok(view(u))).orElseGet(()->ResponseEntity.notFound().build());}
  @GetMapping("/users") public List<Map<String,Object>> list(){return users.findAll().stream().map(this::view).toList();}
