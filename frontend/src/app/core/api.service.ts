@@ -18,6 +18,7 @@ const API='/api';
  updateBook(id:number,book:Partial<Book>){return this.http.put<Book>(API+'/books/'+id,book)}
  deleteBook(id:number){return this.http.delete(API+'/books/'+id)}
  importCsv(file:File){const form=new FormData();form.append('file',file);return this.http.post<{imported:number;rejected:number}>('/api/books/import/csv',form)}
- importExternal(q:string){return this.http.post<{imported:number}>('/api/books/import/google-books',null,{params:{q}})}
+ importExternal(q:string){return this.http.post<{imported:number;updated:number}>('/api/books/import/google-books',null,{params:{q}})}
+ importOpenLibrary(q:string){return this.http.post<{imported:number;updated:number}>('/api/books/import/open-library',null,{params:{q}})}
  reindex(){return this.http.post('/api/recommendations/reindex',{})}
 }
