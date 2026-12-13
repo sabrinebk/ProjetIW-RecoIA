@@ -1,4 +1,5 @@
 import { Component, OnInit, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { NgIf, NgFor, DatePipe } from '@angular/common';
@@ -85,7 +86,9 @@ export class BookDetailPage implements OnInit {
     if (!id) { this.message.set('Reconnectez-vous pour gérer vos favoris.'); return; }
     const wasFavorite = this.isFavorite();
     this.favoriteBusy.set(true);
-    const request = wasFavorite ? this.api.removeFavorite(id, b.id) : this.api.addFavorite(id, b.id);
+    const request: Observable<unknown> = wasFavorite
+      ? this.api.removeFavorite(id, b.id)
+      : this.api.addFavorite(id, b.id);
     request.subscribe({
       next: () => { this.isFavorite.set(!wasFavorite); this.favoriteBusy.set(false); this.message.set(wasFavorite ? 'Livre retiré de vos favoris.' : 'Livre ajouté à vos favoris.'); },
       error: () => { this.favoriteBusy.set(false); this.message.set('Impossible de modifier vos favoris. Réessayez.'); }
