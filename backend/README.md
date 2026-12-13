@@ -120,7 +120,7 @@ Le Catalog Service expose :
 - `GET /api/books/search/open-library?q=...` : recherche Open Library.
 - `POST /api/books/import/open-library?q=...` : import de 20 résultats au maximum.
 
-Les imports utilisent ISBN lorsqu'il existe et un identifiant de source stable sinon, afin d'éviter les doublons lors des imports répétés. Les réponses importées sont persistées dans `recoia_catalog`. Ne pas automatiser des imports massifs depuis Open Library.
+Les imports externes utilisent ISBN lorsqu'il existe, puis une correspondance titre/auteur pour éviter les doublons avec Goodbooks ; un identifiant de source stable est utilisé sinon, afin d'éviter les doublons lors des imports répétés. Les réponses importées sont persistées dans `recoia_catalog`. Ne pas automatiser des imports massifs depuis Open Library.
 
 ## 9. Contrôles SQL
 
