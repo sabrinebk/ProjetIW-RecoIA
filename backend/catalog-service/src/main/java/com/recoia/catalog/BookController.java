@@ -67,7 +67,9 @@ public class BookController {
     String volumeId=Objects.toString(((Map<?,?>)item).get("id"),"");
     String isbn=googleIsbn(volume);
     if(isbn==null)isbn="google:"+volumeId;
-    Book existing=books.findByIsbn(isbn).orElse(null);
+    String incomingTitle=Objects.toString(volume.get("title"),"Sans titre");
+    String incomingAuthors=join(volume.get("authors"));
+    Book existing=findExisting(isbn,incomingTitle,incomingAuthors);
     Book b=existing==null?new Book():existing;
     b.isbn=isbn;
     if(existing==null||blank(b.title))b.title=Objects.toString(volume.get("title"),"Sans titre");
@@ -100,7 +102,9 @@ public class BookController {
     String key=Objects.toString(d.get("key"),"");
     String isbn=first(d.get("isbn"));
     if(blank(isbn))isbn="ol:"+key.replace("/works/","");
-    Book existing=books.findByIsbn(isbn).orElse(null);
+    String incomingTitle=Objects.toString(d.get("title"),"Sans titre");
+    String incomingAuthors=join(d.get("author_name"));
+    Book existing=findExisting(isbn,incomingTitle,incomingAuthors);
     Book b=existing==null?new Book():existing;
     b.isbn=isbn;
     if(existing==null||blank(b.title))b.title=Objects.toString(d.get("title"),"Sans titre");
@@ -154,6 +158,12 @@ public class BookController {
   return Map.of("imported",imported,"rejected",rejected);
  }
 
+ private Book findExisting(String isbn,String title,String authors){
+  Book byIsbn=books.findByIsbn(isbn).orElse(null);
+  if(byIsbn!=null)return byIsbn;
+  if(!blank(title)&&!blank(authors))return books.findFirstByTitleIgnoreCaseAndAuthorsIgnoreCase(title,authors).orElse(null);
+  return null;
+ }
  private boolean blank(String value){return value==null||value.isBlank();}
  private String clean(String[] values,int index){if(index>=values.length)return null;return values[index].trim().replace("\"","");}
  private String join(Object value){
