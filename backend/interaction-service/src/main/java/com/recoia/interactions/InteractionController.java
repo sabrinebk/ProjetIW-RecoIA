@@ -52,12 +52,12 @@ public class InteractionController {
     }
 
     @GetMapping("/students/{id}")
-    public List<Interaction> byStudent(@PathVariable Long id) {
+    public List<Interaction> byStudent(@PathVariable("id") Long id) {
         return repo.findByStudentId(id);
     }
 
     @GetMapping("/books/{id}")
-    public List<Map<String, Object>> byBook(@PathVariable Long id) {
+    public List<Map<String, Object>> byBook(@PathVariable("id") Long id) {
         return repo.findByBookId(id).stream()
             .filter(i -> "COMMENT".equals(i.type) || "RATING".equals(i.type))
             .sorted(Comparator.comparing((Interaction i) -> i.createdAt,
@@ -95,7 +95,7 @@ public class InteractionController {
     }
 
     @GetMapping("/favorites/{studentId}")
-    public List<Interaction> favorites(@PathVariable Long studentId) {
+    public List<Interaction> favorites(@PathVariable("studentId") Long studentId) {
         return repo.findByStudentId(studentId).stream()
             .filter(i -> "FAVORITE".equals(i.type))
             .sorted(Comparator.comparing((Interaction i) -> i.createdAt,
@@ -104,7 +104,7 @@ public class InteractionController {
     }
 
     @PostMapping("/favorites/{studentId}/{bookId}")
-    public ResponseEntity<?> addFavorite(@PathVariable Long studentId, @PathVariable Long bookId) {
+    public ResponseEntity<?> addFavorite(@PathVariable("studentId") Long studentId, @PathVariable("bookId") Long bookId) {
         if (studentId == null || bookId == null || studentId <= 0 || bookId <= 0) {
             return ResponseEntity.badRequest().body(Map.of("error", "Identifiants utilisateur et livre invalides"));
         }
@@ -119,7 +119,7 @@ public class InteractionController {
     }
 
     @DeleteMapping("/favorites/{studentId}/{bookId}")
-    public ResponseEntity<Void> removeFavorite(@PathVariable Long studentId, @PathVariable Long bookId) {
+    public ResponseEntity<Void> removeFavorite(@PathVariable("studentId") Long studentId, @PathVariable("bookId") Long bookId) {
         long deleted = repo.deleteByStudentIdAndBookIdAndType(studentId, bookId, "FAVORITE");
         return deleted > 0 ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
