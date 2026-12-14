@@ -14,7 +14,7 @@ public class RecommendationController {
  private final RestClient users=RestClient.builder().baseUrl(System.getenv().getOrDefault("USER_URL","http://localhost:8081")).build();
  private final AiGrpcClient grpc;
  public RecommendationController(AiGrpcClient grpc){this.grpc=grpc;}
- @GetMapping("/{studentId}") public Object recommend(@PathVariable Long studentId,@RequestParam(defaultValue="12") int limit){
+ @GetMapping("/{studentId}") public Object recommend(@PathVariable("studentId") Long studentId,@RequestParam(name="limit",defaultValue="12") int limit){
   try {
    // Recommendations are served by the AI HTTP API; gRPC health must not block this endpoint.
    List<?> books=catalog.get().uri("/api/books").retrieve().body(List.class);
