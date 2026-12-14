@@ -1,0 +1,1 @@
+/** @type {import('tailwindcss').Config} */ module.exports = { content: ['./src/**/*.{html,ts}'], theme: { extend: { colors: { cocoa:'#401A0D', wine:'#592222', clay:'#BF622C', mist:'#F2F2F2', iris:'#696DBF' }, boxShadow: { soft:'0 18px 50px rgba(64,26,13,.08)' } } }, plugins: [] };

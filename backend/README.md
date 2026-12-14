@@ -1,67 +1,136 @@
-# RecoIA backend
+# RecoIA backend — Goodbooks-10k + APIs
 
-Java 21 / Spring Boot 3.4 / Spring Cloud microservices and Python FastAPI AI service.
+Backend Java 17 / Spring Boot 3.4, microservices, MySQL (WampServer, port 3308) et service IA Python FastAPI/gRPC. Frontend Angular + Tailwind dans `../frontend`.
 
-## Services and ports
+## Sources de données
 
-| Service | Port | Responsibility |
+1. **Goodbooks-10k** : source initiale du catalogue (10 000 livres), métadonnées, tags, notes historiques et listes « to-read ».
+2. **Google Books API** : recherche et import à la demande, métadonnées complémentaires et couvertures.
+3. **Open Library API** : recherche et import à la demande, sujets, années et couvertures.
+
+L'ancien UCSD Goodreads Book Graph et ses cinq fichiers ne font plus partie du processus RecoIA.
+
+Les utilisateurs Goodbooks sont des identifiants synthétiques négatifs dans `recoia_interactions`, jamais des comptes dans `recoia_users`. Les types `DATASET_RATING` et `DATASET_TO_READ` distinguent les données historiques des actions réelles des étudiants (`RATING`, `COMMENT`, `FAVORITE`, etc.).
+
+Open Library est utilisé pour les recherches ponctuelles, pas pour un import massif. Respecter ses limites d'utilisation, identifier les requêtes via `OPEN_LIBRARY_CONTACT` (adresse de contact fournie par le propriétaire du projet) et éviter les appels répétés. Google Books permet les recherches publiques ; `GOOGLE_BOOKS_API_KEY` peut être configurée pour identifier l'application et gérer les quotas.
+
+## Services et ports
+
+| Service | Port | Rôle |
 |---|---:|---|
-| Discovery Server | 8761 | Eureka service registry |
-| Config Server | 8888 | Spring Cloud Config native profile |
-| API Gateway | 8080 | Single entry point, JWT verification and role checks |
-| User Service | 8081 | Registration, BCrypt passwords, student profile and JWT issuance |
-| Catalog Service | 8082 | Book CRUD, Google Books import/search, Open Library lookup and GraphQL |
-| Interaction Service | 8083 | Views, ratings, reviews, favorites and recommendation feedback |
-| Recommendation Service | 8084 | Loads user/catalog/interaction snapshots and calls AI |
-| Analytics Service | 8085 | Catalog and interaction metrics for administrators |
-| AI Service | 8000 / 50051 | FastAPI hybrid ranking and gRPC health bridge |
+| Angular | 4200 | Interface web |
+| Discovery Server | 8761 | Registre Eureka |
+| Config Server | 8888 | Configuration |
+| API Gateway | 8080 | Entrée unique, JWT et routage |
+| User Service | 8081 | Comptes et profils |
+| Catalog Service | 8082 | Catalogue, import API et GraphQL |
+| Interaction Service | 8083 | Notes, commentaires, favoris et historique dataset |
+| Recommendation Service | 8084 | Orchestration IA |
+| Analytics Service | 8085 | Statistiques |
+| AI Service | 8000 / 50051 | FastAPI et gRPC |
 
-Each business service has its own MySQL schema. The local Compose stack uses one MySQL server with separate databases.
+## 1. Préparer MySQL
 
-## Start locally with Docker
+Démarre MySQL WampServer sur le port 3308. Dans phpMyAdmin, exécute `database/local-init.sql`. Le script crée les cinq bases : `recoia_users`, `recoia_catalog`, `recoia_interactions`, `recoia_recommendations`, `recoia_analytics`, ainsi que l'utilisateur local `recoia`.
 
-1. Copy `.env.example` to `.env` and replace all passwords and the JWT secret.
-2. From this directory run `docker compose up --build`.
-3. API Gateway: `http://localhost:8080`; Eureka dashboard: `http://localhost:8761`; AI health: `http://localhost:8000/health`.
-4. GraphQL endpoint: `http://localhost:8080/graphql` (requires a valid bearer token).
+## 2. Créer les comptes et les tables initiales
 
-To generate the required demo data, run `docker compose --profile seed up --build seed-data`. This creates 30 synthetic students, one administrator and sample book metadata. Demo credentials:
-- Student: `student01@recoia.test` through `student30@recoia.test`, password `Student123!`
-- Admin: `admin@recoia.test`, password `Admin123!`
+Depuis PowerShell :
 
-Change demo credentials and the JWT secret before any deployment.
+```powershell
+cd backend/seed-data
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python seed.py
+```
 
-## Main routes
+Ce script crée les comptes de démonstration et les tables users/books/interactions. Il ne crée plus de faux livres ni de fausses notes de démonstration. Les comptes :
+- Admin : `admin@recoia.test` / `Admin123!`
+- Étudiants : `student01@recoia.test` à `student30@recoia.test` / `Student123!`
 
-- Public: `POST /api/auth/register`, `POST /api/auth/login`
-- Users: `GET /api/users/{id}`, `GET /api/users`, `PUT /api/users/{id}/interests`
-- Books: `GET /api/books?q=&category=`, `GET /api/books/{id}`, admin `POST/PUT/DELETE /api/books`
-- External catalogue: `GET /api/books/search/external?q=`, `POST /api/books/import/google-books?q=`, `POST /api/books/import/json`, `POST /api/books/import/csv` (multipart field `file`), `GET /api/books/search/open-library?q=`, `POST /api/books/enrich/open-library/{isbn}`
-- GraphQL: `POST /graphql`
-- Interactions: `POST /api/interactions`, `GET /api/interactions/students/{id}`, `GET /api/interactions/favorites/{studentId}`, `POST /api/interactions/feedback`
-- Recommendations: `GET /api/recommendations/{studentId}?limit=12`, `POST /api/recommendations/reindex`
-- Admin analytics: `GET /api/analytics/overview`, `GET /api/analytics/top-books`
+## 3. Télécharger et importer Goodbooks-10k
 
-All API routes except registration/login require a signed JWT. Catalog mutations and analytics routes require the ADMIN role.
+Toujours dans `backend/seed-data` :
 
-## Recommendation approach
+```powershell
+python download_goodbooks.py
+python import_goodbooks.py
+```
 
-The AI service uses a transparent hybrid baseline:
-- Content-based similarity from student interests, book title, description, authors and categories.
-- Collaborative signal from positive ratings by students with overlapping positive ratings.
-- Collaborative weight grows with the student's interaction history (up to 65%).
-- Books already interacted with and explicitly rejected are filtered out.
+Le téléchargement récupère les cinq CSV publics : `books.csv`, `ratings.csv`, `book_tags.csv`, `tags.csv`, `to_read.csv`.
 
-The recommendation service supplies live catalogue, profile and interaction snapshots to the AI service. This implementation is intentionally dependency-light and deterministic; a multilingual embedding model can be added later without changing the API contract.
+Par défaut, l'import ajoute jusqu'à 250 000 notes et 50 000 entrées « to-read » pour préserver les ressources d'un poste de développement. Pour importer toutes les interactions du dataset :
 
-## Data sources
+```powershell
+python import_goodbooks.py --max-ratings 0 --max-to-read 0
+```
 
-Google Books API and Open Library are called on demand. Metadata is persisted in MySQL; no downloaded CSV dataset is required. The demo seed is synthetic test data only.
+Si une ancienne base contient des lignes importées par l'ancien importeur UCSD, sauvegarder les bases puis exécuter une seule fois `database/migrate-to-goodbooks.sql` avant l'import Goodbooks.
 
-## Verification
+L'import est relançable : les livres sont identifiés par `gb:<work_id>` et seules les interactions de types `DATASET_RATING` et `DATASET_TO_READ` sont remplacées. Les interactions réelles RecoIA sont conservées.
 
-GitHub Actions compiles all Maven modules and runs Python syntax checks on pushes and pull requests. Docker image startup and end-to-end workflows still need to be exercised in the target environment.
+Documentation détaillée : [GOODBOOKS_IMPORT.md](seed-data/GOODBOOKS_IMPORT.md).
 
-## Important remaining production work
+## 4. Installer et compiler les microservices Java
 
-Before public deployment, add rate limiting, stricter ownership checks (a student must only mutate their own interactions/profile), robust pagination and validation, database migrations, resilient retries/timeouts, secrets management and end-to-end integration tests. The Config Server is present as infrastructure but the services currently use their local application.yml defaults rather than importing remote configuration.
+Depuis `backend/` :
+
+```powershell
+mvn clean install -DskipTests
+```
+
+## 5. Installer le service IA
+
+Depuis `backend/ai-service` :
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+## 6. Démarrer le backend
+
+Depuis `backend/` :
+
+```powershell
+.\start-local.ps1
+```
+
+Le script démarre l'infrastructure technique, le service IA, puis les cinq services métier. Garde les fenêtres PowerShell ouvertes.
+
+## 7. Installer et démarrer Angular
+
+Depuis `frontend/` :
+
+```powershell
+npm.cmd install
+npm.cmd run build
+npm.cmd start
+```
+
+Ouvre `http://localhost:4200`.
+
+## 8. Imports API à la demande
+
+Le Catalog Service expose :
+- `GET /api/books/search/external?q=...` : recherche Google Books.
+- `POST /api/books/import/google-books?q=...` : import de 40 résultats au maximum.
+- `GET /api/books/search/open-library?q=...` : recherche Open Library.
+- `POST /api/books/import/open-library?q=...` : import de 20 résultats au maximum.
+
+Les imports externes utilisent ISBN lorsqu'il existe, puis une correspondance titre/auteur pour éviter les doublons avec Goodbooks ; un identifiant de source stable est utilisé sinon, afin d'éviter les doublons lors des imports répétés. Les réponses importées sont persistées dans `recoia_catalog`. Ne pas automatiser des imports massifs depuis Open Library.
+
+## 9. Contrôles SQL
+
+```sql
+SELECT COUNT(*) FROM recoia_catalog.books WHERE isbn LIKE 'gb:%';
+SELECT type, COUNT(*) FROM recoia_interactions.interactions
+ WHERE type IN ('DATASET_RATING','DATASET_TO_READ') GROUP BY type;
+SELECT id,full_name,email,role FROM recoia_users.users;
+```
+
+## Limites de validation
+
+La mise à jour du dépôt ne signifie pas que les services ont été exécutés sur le PC local. Après récupération, compiler Maven, construire Angular et exécuter les imports sur la machine cible. Tester ensuite connexion, catalogue, favoris, commentaires, notes et recommandations.

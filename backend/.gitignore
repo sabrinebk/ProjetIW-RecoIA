@@ -5,3 +5,20 @@ __pycache__/
 *.pyc
 .idea/
 .vscode/
+
+# Angular
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+# Local diagnostic logs (never commit runtime logs)
+logs/

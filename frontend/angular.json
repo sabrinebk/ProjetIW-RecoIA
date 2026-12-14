@@ -1,0 +1,6 @@
+{
+ "$schema":"./node_modules/@angular/cli/lib/config/schema.json","version":1,"newProjectRoot":"projects",
+ "projects":{"recoia":{"projectType":"application","root":"","sourceRoot":"src","prefix":"app",
+ "architect":{"build":{"builder":"@angular-devkit/build-angular:application","options":{"outputPath":"dist/recoia","index":"src/index.html","browser":"src/main.ts","polyfills":["zone.js"],"tsConfig":"tsconfig.app.json","inlineStyleLanguage":"css","assets":[{"glob":"**/*","input":"public"}],"styles":["src/styles.css"]},"configurations":{"production":{"budgets":[{"type":"initial","maximumWarning":"1.5mb","maximumError":"2.5mb"},{"type":"anyComponentStyle","maximumWarning":"10kb","maximumError":"20kb"}],"outputHashing":"all"},"development":{"optimization":false,"extractLicenses":false,"sourceMap":true}},"defaultConfiguration":"production"},"serve":{"builder":"@angular-devkit/build-angular:dev-server","options":{"proxyConfig":"proxy.conf.json"},"configurations":{"production":{"buildTarget":"recoia:build:production"},"development":{"buildTarget":"recoia:build:development"}},"defaultConfiguration":"development"}}}},
+ "cli":{"analytics":false}
+}

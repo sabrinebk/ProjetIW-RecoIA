@@ -1,0 +1,13 @@
+# Angular dependencies and generated build/cache files
+node_modules/
+.angular/
+dist/
+coverage/
+
+# Local environment files
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/

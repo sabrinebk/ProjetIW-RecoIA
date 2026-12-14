@@ -21,6 +21,20 @@ public class AnalyticsController {
   Map<Long,Long> counts=events().stream().filter(e->"VIEW".equals(e.get("type"))).collect(Collectors.groupingBy(e->Long.valueOf(e.get("bookId").toString()),Collectors.counting()));
   return counts.entrySet().stream().sorted(Map.Entry.<Long,Long>comparingByValue().reversed()).limit(10).map(e->Map.<String,Object>of("bookId",e.getKey(),"views",e.getValue())).toList();
  }
- private List<Map<String,Object>> events(){try{List<?> raw=interactions.get().uri("/api/interactions").retrieve().body(List.class);return raw==null?List.of():(List<Map<String,Object>>)raw;}catch(Exception e){return List.of();}}
+ private List<Map<String,Object>> events(){
+  try{
+   List<?> raw=interactions.get().uri("/api/interactions").retrieve().body(List.class);
+   if(raw==null)return List.of();
+   List<Map<String,Object>> result=new ArrayList<>();
+   for(Object item:raw){
+    if(item instanceof Map<?,?> map){
+     Map<String,Object> event=new HashMap<>();
+     map.forEach((key,value)->{if(key instanceof String name)event.put(name,value);});
+     result.add(event);
+    }
+   }
+   return result;
+  }catch(Exception e){return List.of();}
+ }
  private List<?> bookList(){try{List<?> raw=catalog.get().uri("/api/books").retrieve().body(List.class);return raw==null?List.of():raw;}catch(Exception e){return List.of();}}
 }
