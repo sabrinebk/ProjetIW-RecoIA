@@ -92,9 +92,9 @@ function Start-RecoIAService {
     $escapedRoot = $backendRoot.Replace("'", "''")
     $escapedLog = $logFile.Replace("'", "''")
 
-    # Force a clean recompilation of catalog-service so the Java -parameters
-    # metadata fix is applied even when target/classes contains older classes.
-    if ($ServiceName -eq "catalog-service") {
+    # Clean-recompile services whose Spring MVC controller parameter bindings
+    # were fixed, plus catalog-service to avoid stale compiled classes.
+    if ($ServiceName -in @("user-service", "catalog-service", "interaction-service", "recommendation-service")) {
         $mavenCommand = "mvn -pl '$ServiceName' clean spring-boot:run"
     }
     else {
