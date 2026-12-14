@@ -17,8 +17,8 @@ public class UserController {
   User user=u.get();
   return ResponseEntity.ok(Map.of("id",user.id,"userId",user.id,"fullName",user.fullName,"email",user.email,"role",user.role,"token",jwt.issue(user.email,user.role)));
  }
- @GetMapping("/users/{id}") public ResponseEntity<?> get(@PathVariable Long id){return users.findById(id).<ResponseEntity<?>>map(u->ResponseEntity.ok(view(u))).orElseGet(()->ResponseEntity.notFound().build());}
+ @GetMapping("/users/{id}") public ResponseEntity<?> get(@PathVariable("id") Long id){return users.findById(id).<ResponseEntity<?>>map(u->ResponseEntity.ok(view(u))).orElseGet(()->ResponseEntity.notFound().build());}
  @GetMapping("/users") public List<Map<String,Object>> list(){return users.findAll().stream().map(this::view).toList();}
  private Map<String,Object> view(User u){return Map.of("id",u.id,"fullName",u.fullName,"email",u.email,"role",u.role,"interests",Objects.toString(u.interests,""),"studyProgram",Objects.toString(u.studyProgram,""),"preferredLanguage",Objects.toString(u.preferredLanguage,"fr"));}
- @PutMapping("/users/{id}/interests") public ResponseEntity<?> interests(@PathVariable Long id,@RequestBody Map<String,String> body){return users.findById(id).map(u->{u.interests=Objects.toString(body.get("interests"),"");u.studyProgram=Objects.toString(body.get("studyProgram"),u.studyProgram);u.preferredLanguage=Objects.toString(body.get("preferredLanguage"),u.preferredLanguage);return ResponseEntity.ok(view(users.save(u)));}).orElseGet(()->ResponseEntity.notFound().build());}
+ @PutMapping("/users/{id}/interests") public ResponseEntity<?> interests(@PathVariable("id") Long id,@RequestBody Map<String,String> body){return users.findById(id).map(u->{u.interests=Objects.toString(body.get("interests"),"");u.studyProgram=Objects.toString(body.get("studyProgram"),u.studyProgram);u.preferredLanguage=Objects.toString(body.get("preferredLanguage"),u.preferredLanguage);return ResponseEntity.ok(view(users.save(u)));}).orElseGet(()->ResponseEntity.notFound().build());}
 }
